@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<!-- Personal Spreadsheet — © 2026 C. Osegueda. All rights reserved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Spreadsheet</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);background:var(--page-bg)}
+  header{background:var(--accent);color:#fff;padding:10px 14px}
+  /* Color schemes: the accent drives the header, primary buttons, focus
+     rings, selection and active tab; the surface variables drive the page,
+     bars, grid and text, so Dark is a full dark look, not just a new accent.
+     No magenta or purple anywhere. */
+  body{--accent:#0f766e;--accent-soft:#ccfbf1;--accent-pale:#ecfeff;--accent-sel:#99f6e4;--page-bg:#f1f5f9;--text:#1a1a1a;--bar-bg:#fff;--bar-border:#e2e8f0;--label-text:#475569;--btn-bg:#fff;--btn-border:#cbd5e1;--btn-hover:#f8fafc;--input-bg:#fff;--input-border:#cbd5e1;--grid-bg:#fff;--cell-bg:#fff;--cell-text:#111827;--th-bg:#f1f5f9;--border:#e2e8f0;--total-bg:#f8fafc;--formula-text:#c00000;--focus-text:#111827;--sel-text:#111827}
+  body.theme-ocean{--accent:#0369a1;--accent-soft:#e0f2fe;--accent-pale:#f0f9ff;--accent-sel:#bae6fd}
+  body.theme-forest{--accent:#15803d;--accent-soft:#dcfce7;--accent-pale:#f0fdf4;--accent-sel:#bbf7d0}
+  body.theme-sunset{--accent:#c2410c;--accent-soft:#ffedd5;--accent-pale:#fff7ed;--accent-sel:#fed7aa}
+  body.theme-slate{--accent:#334155;--accent-soft:#e2e8f0;--accent-pale:#f8fafc;--accent-sel:#cbd5e1}
+  body.theme-dark{--accent:#0284c7;--accent-soft:#1e3a5f;--accent-pale:#0c4a6e;--accent-sel:#1d4ed8;--page-bg:#111827;--text:#f5f5f5;--bar-bg:#1f2937;--bar-border:#374151;--label-text:#d1d5db;--btn-bg:#374151;--btn-border:#4b5563;--btn-hover:#4b5563;--input-bg:#1f2937;--input-border:#4b5563;--grid-bg:#111827;--cell-bg:#1f2937;--cell-text:#f5f5f5;--th-bg:#374151;--border:#4b5563;--total-bg:#374151;--formula-text:#f87171;--focus-text:#f5f5f5;--sel-text:#ffffff}
+  header h1{margin:0;font-size:20px}
+  header p{margin:2px 0 0;font-size:13px;opacity:.9}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--bar-bg);border-bottom:1px solid var(--bar-border)}
+  .bar label{font-size:13px;color:var(--label-text)}
+  button{border:1px solid var(--btn-border);background:var(--btn-bg);color:var(--text);border-radius:6px;padding:5px 10px;font-size:14px;cursor:pointer}
+  button:hover{background:var(--btn-hover)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  input,select{border:1px solid var(--input-border);background:var(--input-bg);color:var(--text);border-radius:6px;padding:5px 8px;font-size:14px}
+  #cellRef{min-width:48px;font-weight:700;font-size:14px}
+  #formula{flex:1;min-width:220px}
+  #tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .sheet-tab{display:inline-flex;align-items:stretch;border:1px solid var(--btn-border);border-radius:7px;overflow:hidden;background:var(--btn-bg)}
+  .sheet-tab.active{border-color:var(--accent)}
+  .sheet-tab .sheet-name{border:0;border-radius:0;padding:5px 9px;background:transparent}
+  .sheet-tab.active .sheet-name{font-weight:700;background:var(--accent-soft)}
+  .sheet-tab .sheet-close{border:0;border-left:1px solid var(--btn-border);border-radius:0;padding:3px 7px;min-width:27px;background:transparent;color:var(--label-text);font-size:15px;line-height:1}
+  .sheet-tab .sheet-close:hover{background:#fee2e2;color:#991b1b}
+  .sheet-tab .sheet-close:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  /* Row/column highlight: tap a row number or column letter to select it. */
+  #grid th.rowHead, #grid th.colHead{cursor:pointer}
+  #grid th.selHead{background:var(--accent-soft)}
+  #grid tr.selRow td input{background:var(--accent-soft)}
+  #grid td.selCol input{background:var(--accent-soft)}
+  #grid td.selRange input{background:var(--accent-soft)}
+  @media print{ #chartView{display:none !important} }
+  #gridWrap{flex:1 1 auto;min-height:0;overflow:auto;max-height:none;background:var(--grid-bg);margin:12px;border:1px solid var(--input-border);border-radius:8px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+  #grid{min-height:100%;background:var(--grid-bg)}
+  #grid table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+  #grid th{position:sticky;top:0;z-index:2}
+  #grid th:first-child{left:0;z-index:3}
+  #grid tr th:first-child{position:sticky;left:0;z-index:1}
+  #grid td input{display:block;width:120px;min-width:100px;min-height:36px;background:var(--cell-bg);color:var(--cell-text);-webkit-appearance:none;appearance:none;touch-action:manipulation}
+  #grid td input:disabled{color:var(--label-text)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media(max-width:700px){
+    header h1{font-size:18px}
+    .bar{gap:7px;padding:9px;align-items:stretch}
+    .bar>input:not([type=checkbox]),.bar>select{min-width:0;max-width:100%}
+    #formula{min-width:120px}
+    #gridWrap{flex:1 1 auto;min-height:0;margin:6px;max-height:none}
+    #grid td input{width:108px;min-width:108px;min-height:42px;font-size:16px}
+    #formula{font-size:16px;min-height:40px}
+    button{min-height:36px}
+  }
+  table{border-collapse:collapse;font-size:14px}
+  th{background:var(--th-bg);border:1px solid var(--border);padding:3px 8px;min-width:34px;text-align:center;color:var(--label-text)}
+  td{border:1px solid var(--border);padding:0}
+  td input{width:120px;border:0;border-radius:0;padding:7px;font-size:16px;line-height:20px}
+  td input:focus{outline:3px solid var(--accent);outline-offset:-3px;background:var(--accent-pale);color:var(--focus-text);position:relative;z-index:1}
+  #grid td input::selection{background:var(--accent-sel);color:var(--sel-text)}
+  tr.total td{background:var(--total-bg);font-weight:700}
+  tr.total td input{background:var(--total-bg);font-weight:700}
+  #note{padding:0 14px 14px;font-size:13px;color:var(--label-text);min-height:20px}
+  #note b{color:var(--text)}
+  footer{text-align:center;font-size:12px;color:var(--label-text);padding:6px 14px 14px}
+  /* Version label: fixed at the bottom-left corner so you can always tell
+     which build you are running. Bump the text on every delivered change. */
+  #versionTag{position:fixed;left:10px;bottom:8px;font-size:12px;color:var(--label-text);opacity:.8;z-index:50;pointer-events:none}
+  /* Menu bar: one slim row of menus replaces the old stack of button bars,
+     so the grid gets the freed vertical room. Panels overlay the grid. */
+  .menubar{position:relative;z-index:60}
+  .menu-btn{font-weight:600;border-radius:8px 8px 0 0}
+  .menu-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  /* Tabs show their options in a toolbar row under the tab strip (no floating dropdowns) */
+  .menu-panel{display:none;flex-wrap:wrap;align-items:flex-end;gap:6px 10px}
+  .menu-panel.on{display:flex}
+  .menu-panel label{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;color:var(--label-text)}
+  .menu-panel input[type=text]{width:150px;box-sizing:border-box}
+  .menu-panel select{max-width:220px}
+  .menu-panel hr{align-self:stretch;width:0;height:auto;min-height:28px;margin:0 2px;border:0;border-left:1px solid var(--input-border)}
+  .menubar-tick{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;cursor:default}
+  /* Treat the checkbox and its text as one native label control. This makes
+     the whole target clickable, not just the small checkbox, and keeps the
+     browser's normal checkbox keyboard/accessibility behavior. */
+  .menubar-tick{display:inline-flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;cursor:pointer;user-select:none}
+  .menubar-tick input{width:20px;height:20px;margin:0;cursor:pointer;accent-color:var(--accent);flex:0 0 auto}
+  /* Green means the chart WILL print in the report, red means it will NOT.
+     The accent colors the filled box; the red outline keeps "not ready"
+     visible on an unticked (empty) box too. */
+  .menubar-tick.chart-ready input{accent-color:#15803d}
+  .menubar-tick.chart-not-ready input{accent-color:#c00000;outline:2px solid #c00000;outline-offset:1px}
+  /* Right-click menu for rows and columns at the cursor: same six actions
+     as the row/column button row, in a small floating panel. */
+  #ctxMenu{position:fixed;z-index:70;background:var(--bar-bg);border:1px solid var(--input-border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);padding:4px;min-width:210px}
+  #ctxMenu[hidden]{display:none}
+  #ctxMenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;font-size:14px;cursor:pointer;color:var(--text)}
+  #ctxMenu button:hover{background:var(--btn-hover)}
+  @media print{
+    header,.bar,#note,footer,#ctxMenu{display:none !important}
+    /* Print light even under the Dark scheme. The !important flags matter:
+       the Dark scheme's own rules outrank a plain body rule, which is why
+       earlier versions still printed dark. Economy color adjustment means
+       no background prints at all, so the paper stays white whatever the
+       scheme or system mode. */
+    body{--page-bg:#fff !important;--text:#000 !important;--grid-bg:#fff !important;--cell-bg:#fff !important;--cell-text:#000 !important;--th-bg:#f1f5f9 !important;--border:#e2e8f0 !important;--total-bg:#f8fafc !important;--formula-text:#c00000 !important;--label-text:#000 !important;--accent-soft:#fff !important;--accent-pale:#fff !important;--accent-sel:#fff !important}
+    *{print-color-adjust:economy;-webkit-print-color-adjust:economy}
+    /* The frozen screen layout must not constrain printing: the page
+       flows normally again so reports and sheet printouts paginate fully. */
+    body{height:auto;display:block}
+    #gridWrap{max-height:none;margin:0;border:0;overflow:visible}
+    td input{width:auto}
+  }
+  /* Report view: borderless, centered, paginated. Hidden on screen, shown only when printing a report. */
+  #reportView{display:none}
+  #reportView .report-title{text-align:center;font-size:22px;margin:8px 0 18px}
+  #reportView .report-empty{text-align:center;color:var(--label-text)}
+  #reportView table{page:report;border-collapse:collapse;margin:0 auto 0.25in;max-width:100%}
+  #reportView th,#reportView td{border:0;padding:6px 12px;text-align:left;vertical-align:top}
+  #reportView th{font-weight:700}
+  #reportView td.num{text-align:right}
+  #reportView tr.total td{font-weight:700;border-top:2px solid #1a1a1a}
+  #reportView .report-actions{display:flex;gap:8px;justify-content:center;margin:0 0 16px}
+  /* Keep the chart inside the same printable area as report text.
+     The named report page supplies 2in top, 1in sides and 1in bottom
+     margins on every page, including a page containing only the chart. */
+  #reportView .report-figure{page:report;margin:0 0 0.25in;text-align:center;break-inside:avoid;page-break-inside:avoid}
+  /* The chart must fit within the report's 5.5in printable height
+     (8.5in landscape page less 2in top and 1in bottom margins). */
+  #reportView .report-chart{page:report;display:block;margin:0 auto;max-width:92%;max-height:5in;width:auto;height:auto;object-fit:contain}
+  #reportView .report-figure figcaption{font-size:13px;color:var(--label-text);margin-top:6px}
+  @media print{
+    body.reporting #gridWrap{display:none !important}
+    body.reporting #reportView{display:block;page:report}
+    body.reporting #reportView .report-actions{display:none !important}
+    /* The @page report rule provides the complete margin on every page.
+       Do not add container padding: it would only affect the final page
+       and could create an unnecessary extra page. */
+    body.reporting #reportView{padding:0}
+    #reportView thead{display:table-header-group}
+    #reportView tr{break-inside:avoid;page-break-inside:avoid}
+  }
+  /* Sheet printouts (non-report pages): clear the browser's header and
+     footer boxes so the file name, program name, time, and page address
+     print nowhere. Margins stay dialog-controlled; only the header/footer
+     boxes are cleared. */
+  @page{size:landscape;
+    @top-left{content:none}
+    @top-center{content:none}
+    @top-right{content:none}
+    @bottom-left{content:none}
+    @bottom-center{content:none}
+    @bottom-right{content:none}
+  }
+  /* Report page furniture: every report page — including a chart-only
+     page — has 2in top, 1in left/right and 1in bottom margins. The page
+     number sits at the right in the top margin band. Browser headers,
+     dates and footers are suppressed. Keep print-dialog Margins on Default
+     so the browser honors this named page rule and its page numbers. */
+  @page report{size:landscape;margin:2in 1in 1in;
+    @top-left{content:none}
+    @top-center{content:none}
+    @top-right{content:counter(page) "/" counter(pages);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:13px;vertical-align:middle}
+    @bottom-left{content:none}
+    @bottom-center{content:none}
+    @bottom-right{content:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Personal Spreadsheet</h1>
+  <p>Only the most-used functions — nothing else to learn. Your work saves on this device automatically.</p>
+</header>
+
+<div class="bar no-print menubar">
+  <button type="button" class="menu-btn" data-menutab="file" aria-expanded="false" title="Workbook, import, export, print and report">File</button>
+  <button type="button" class="menu-btn" data-menutab="edit" aria-expanded="false" title="Undo, copy, paste, delete">Edit</button>
+  <button type="button" class="menu-btn" data-menutab="insert" aria-expanded="false" title="Rows, columns, sheets and templates">Insert</button>
+  <button type="button" class="menu-btn" data-menutab="data" aria-expanded="false" title="Sort, filter, totals and column math">Data</button>
+  <button type="button" class="menu-btn" data-menutab="chart" aria-expanded="false" title="Line and pie charts">Chart</button>
+  <button type="button" class="menu-btn" data-menutab="view" aria-expanded="false" title="Appearance">View</button>
+  <button id="btnReport" title="Print a clean report: no gridlines, centered, with an optional title">📋 Report</button>
+  <label class="menubar-tick chart-ready" title="Include a chart of the current sheet when you print a Report" for="chkChartInReport"><input type="checkbox" id="chkChartInReport" checked aria-label="Include chart in report"> <span>📈 Chart in report</span></label>
+  <span style="flex:1"></span>
+  <button id="btnHelp" title="Open the built-in help, from the Personal Spreadsheet Guide">❓ Help</button>
+</div>
+<div class="bar no-print menu-panel" data-menupanel="file">
+      <label>Workbook <input type="text" id="wbName" value="My Workbook" title="Workbook name"></label>
+      <button class="primary" id="btnSave">💾 Save</button>
+      <select id="selOpen" title="Open a saved workbook"><option value="">Open saved…</option></select>
+      <button id="btnDelete">Delete saved</button>
+      <button id="btnNew">New workbook</button>
+      <button id="btnSaveFolder" title="Save the whole workbook (all sheets, formulas kept) as a file you can keep in a folder">💾 Save workbook to folder…</button>
+      <button id="btnLoadFolder" title="Open a workbook file saved earlier from a folder">📂 Load workbook from folder…</button><input type="file" id="fileFolderInput" accept=".json,application/json" hidden>
+      <hr>
+      <button id="btnImport">📂 Import CSV</button><input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+      <button id="btnExport">⬇ Export CSV</button>
+      <hr>
+      <button id="btnPrint">🖨 Print / PDF</button>
+      <label>Report title <input type="text" id="reportTitle" placeholder="Report title (optional)" title="Optional title printed at the top of the report"></label>
+      <button id="btnReportDocx" title="Save this sheet's report as a Word (.docx) file">💾 Report .docx</button>
+</div>
+<div class="bar no-print menu-panel" data-menupanel="edit">
+      <button id="btnUndo" title="Undo the last change (or Ctrl+Z / Cmd+Z when not typing in a cell)">↩ Undo</button>
+      <button id="btnCopy" title="Copy the selected cells (works across workbooks)">📋 Copy</button>
+      <button id="btnPaste" title="Paste the copied cells at the active cell">📋 Paste</button>
+      <button id="btnDeleteSel" title="Delete the selected rows or columns">🗑 Delete selected</button>
+</div>
+<div class="bar no-print menu-panel" data-menupanel="insert">
+      <button id="btnRow">+ Row</button>
+      <button id="btnCol">+ Column</button>
+      <button id="btnInsertRow" title="Insert a blank row above the highlighted row (or the active cell's row)">⤒ Insert row above</button>
+      <button id="btnInsertCol" title="Insert a blank column before the highlighted column (or the active cell's column)">⤐ Insert column before</button>
+      <hr>
+      <button id="btnSheet">+ Sheet</button>
+      <button id="btnDeleteSheet" title="Delete the sheet on display (you can undo it)">🗑 Delete sheet</button>
+      <hr>
+      <label title="Load a starter sheet">📋 Templates <select id="templateSel">
+    <option value="">Templates…</option>
+    <option value="budget">Monthly budget</option>
+    <option value="expenses">Expense tracker</option>
+    <option value="inventory">Inventory</option>
+  </select></label>
+      <button id="btnTemplate" title="Add the chosen template as a new sheet">Load template</button>
+</div>
+<div class="bar no-print menu-panel" data-menupanel="data">
+      <label>Sort by <select id="sortCol"></select></label>
+      <button id="btnSortAsc">Sort A→Z</button>
+      <button id="btnSortDesc">Sort Z→A</button>
+      <label><input type="checkbox" id="sortHeader" checked> First row is a header</label>
+      <hr>
+      <label>Filter <select id="filterCol"></select></label>
+      <input type="text" id="filterText" placeholder="keep rows containing…">
+      <select id="filterMode" title="How the filter value compares to the cell">
+    <option value="contains">contains</option>
+    <option value="gt">is greater than</option>
+    <option value="lt">is less than</option>
+    <option value="eq">is exactly equal to</option>
+  </select>
+      <button id="btnFilter">Apply filter</button>
+      <button id="btnClearFilter">Clear filter</button>
+      <button id="btnExportFiltered" title="Save only the rows the filter leaves visible, as a CSV file">⬇ Export filtered CSV</button>
+      <hr>
+      <label>Column math <input type="text" id="colMathExpr" placeholder="e.g. (B+C-C)*D" title="Use column letters, e.g. (B+C-C)*D"></label>
+      <label>→ <select id="colMathDest" title="Destination column"></select></label>
+      <button id="colMathApply" title="Fill the destination column row by row from the other columns">Apply to column</button>
+      <span id="colMathNote" style="font-size:13px;color:var(--label-text)"></span>
+      <hr>
+      <button id="btnTotals" title="Show a Total row at the bottom summing each number column">Σ Totals</button>
+</div>
+<div class="bar no-print menu-panel" data-menupanel="chart">
+      <label>📈 Chart <select id="chartType" title="Line or pie chart"><option value="line">Line</option><option value="pie">Pie</option></select></label>
+      <label>Column <select id="chartCol" title="Column to chart"></select></label>
+      <button id="btnChart" title="Draw a line or pie chart of the chosen column, or of the Σ Totals row (visible rows only)">Show chart</button>
+</div>
+<div class="bar no-print menu-panel" data-menupanel="view">
+      <label title="Change the app's color scheme">🎨 Color scheme <select id="colorScheme">
+    <option value="default">Teal (default)</option>
+    <option value="ocean">Ocean blue</option>
+    <option value="forest">Forest green</option>
+    <option value="sunset">Sunset orange</option>
+    <option value="slate">Slate gray</option>
+    <option value="dark">Dark</option>
+  </select></label>
+</div>
+
+<div class="bar no-print">
+  <span id="cellRef">A1</span>
+  <input type="text" id="formula" placeholder="Edit the selected cell here, or click a cell and type…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <input type="text" id="gotoInput" placeholder="Go to (e.g. Z40)" style="width:110px" title="Jump to a cell like Z40, a row number like 40, or a column letter like Z">
+  <button id="btnGoto" title="Jump to the cell, row, or column typed in the Go to box">Go to</button>
+  <span id="rangeMath" style="font-size:13px;color:var(--label-text)"></span>
+</div>
+
+<div class="bar no-print" id="rowColBar" title="Insert or delete a row or column at the cell you are on">
+  <button id="btnInsRowAbove" title="Insert an empty row above the selected cell's row">+ Row above</button>
+  <button id="btnInsRowBelow" title="Insert an empty row below the selected cell's row">+ Row below</button>
+  <button id="btnDelRow" title="Delete the selected cell's row (asks first)">Delete row</button>
+  <button id="btnInsColLeft" title="Insert an empty column to the left of the selected cell's column">+ Column left</button>
+  <button id="btnInsColRight" title="Insert an empty column to the right of the selected cell's column">+ Column right</button>
+  <button id="btnDelCol" title="Delete the selected cell's column (asks first)">Delete column</button>
+</div>
+<div id="ctxMenu" hidden></div>
+
+<div id="chartView" class="no-print" style="display:none;margin:12px;border:1px solid var(--input-border);border-radius:8px;padding:12px;background:var(--bar-bg)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="chartTitle"></b><button id="btnChartClose">✖ Close chart</button></div>
+  <canvas id="chartCanvas" width="900" height="360" style="display:block;width:100%;max-width:900px;height:auto"></canvas>
+  <div id="chartNote" style="font-size:13px;color:var(--label-text)"></div>
+</div>
+
+<div id="helpView" class="no-print" style="display:none;margin:12px;border:1px solid var(--input-border);border-radius:8px;padding:16px 20px;background:var(--bar-bg);font-size:17px;line-height:1.55;max-width:900px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">❓ Personal Spreadsheet help</b><button id="btnHelpClose">✖ Close help</button></div>
+  <div id="helpBody">
+  <p>Personal Spreadsheet is a single file that runs in your web browser. It covers the spreadsheet jobs most people actually do: lists, budgets, totals, simple formulas, sorting, filtering, a chart, and a clean printed report. There is nothing to install and no account to create. Your work is stored on your own device, in the browser. Nothing is sent anywhere.</p>
+  <h3 style="margin:18px 0 6px">New since the printed guide</h3>
+  <ul>
+    <li><b>Close a sheet</b> by clicking the × on its tab. The app asks before deleting it, and ↩ Undo brings it back. You can't delete the only sheet in a workbook. You can also use 🗑 Delete sheet in the Data menu.</li>
+    <li><b>Σ Totals chart:</b> choose "Σ Totals" in the Line chart list to chart one point per totaled column, using visible rows only. Picking it while Totals is off turns Totals on.</li>
+    <li><b>Totals row position:</b> the Σ Totals row now sits right after the last used visible row, instead of at the bottom of the grid.</li>
+    <li><b>Pie chart:</b> choose "Pie" in the Chart list to draw a pie of the chosen column (or of Σ Totals). Each slice is crosshatched with a different pattern, so the sections stay distinct in black and white as well as in color, and the legend gives each slice's value and percentage. A pie needs positive numbers — zero or negative values are skipped.</li>
+    <li><b>Chart in report:</b> tick "📈 Chart in report" in the menu bar, next to View, and a chart of the current sheet prints centered below the report table, drawn fresh from your latest numbers with dark labels on white so the numbers print clearly. Click either the checkbox or the words to toggle it. The box is green when the chart will print, red when it won't — unticked, or too few numbers in the chosen column to chart.</li>
+    <li><b>Go to:</b> type a cell like Z40, a row number like 40, or a column letter like Z in the Go to box next to Paste, then press Go to or Enter.</li>
+    <li><b>Version label:</b> the bottom-left corner shows the version (V2.7.0) — if it shows nothing, you are on an older copy.</li>
+    <li><b>Frozen options bar:</b> the title and option bars stay pinned at the top while the grid scrolls beneath them, so Go to and the other controls are always at hand. Printing is unchanged.</li>
+    <li><b>Menu toolbar:</b> File, Edit, Insert, Data, Chart and View tabs replace the stack of button rows — press a tab and its options appear in the toolbar below it; press the tab again to fold it away, so the grid gets more room. The formula bar with Go to stays always visible, and Help stays at the right end of the menu bar.</li>
+    <li><b>Workbook files:</b> File → Save workbook to folder… saves the whole workbook (all sheets, formulas kept) as a .json file — in Chrome or Edge you pick the folder, otherwise it downloads. File → Load workbook from folder… opens one back up.</li>
+    <li><b>Chart in report fixed:</b> the report now draws the chart fresh from the current sheet each time, so the tick works even if you never opened the chart, switched sheets, or edited the numbers after showing it.</li>
+    <li><b>Report and chart tick moved:</b> 📋 Report and the 📈 Chart in report tick now sit in the menu bar next to View, always visible — no more opening the File menu for them. Pie charts also no longer draw over the previous chart: the pie painter now clears the canvas first, like the line painter always did.</li>
+    <li><b>Report page margins:</b> every printed report page now carries its own margins (1 inch on the sides, 1.2 inches on top of the first page), and the chart gets half an inch of space above and below — so the chart page has margins too, even when the print dialog strips page margins.</li>
+    <li><b>No browser header/footer on reports:</b> the report's page margin is now zero, so the browser has nowhere to put its program name, time, or page address — printed reports no longer carry them. The report's own padding supplies the margins instead.</li>
+    <li><b>Page numbers:</b> the page number sits at the top right of every page, about 1.0 inch from the top, like 1/4, 2/4. Charts and text start 2.0 inches from the top. No date prints on the report. The file name never prints: the report has no bottom page margin for the browser's footer to sit in. Keep the print dialog's Margins on Default so the numbers have room to print.</li>
+    <li><b>Chart position in reports:</b> on a page of its own the chart starts 2.0 inches from the top, with text.</li>
+    <li><b>Report print margins:</b> every report page, including a chart moved onto its own page, explicitly uses the report page layout: 2 inches at the top, 1 inch on the left and right, and 1 inch at the bottom. The chart is also limited to 5 inches high so it cannot intrude into the margins. Keep the print dialog's Margins setting on Default.</li>
+    <li><b>File name nowhere:</b> sheet printouts now clear the browser's header and footer boxes too, so the file name, program name, time, and page address print on no page at all — reports or sheets.</li>
+    <li><b>Chart in report box is bigger:</b> the checkbox itself is now 20px and easier to hit with one click. The words still do nothing — only the box toggles it.</li>
+    <li><b>Chart in report box turns green/red:</b> green means the chart will print in the report, red means it won't (box unticked, or too few numbers to chart). It updates as you type.</li>
+    <li><b>Rows and columns at the cursor:</b> a row of buttons under the formula bar — + Row above, + Row below, Delete row, + Column left, + Column right, Delete column — acts on the cell you are on, and the cursor lands in the new row or column so you can type straight away. Right-clicking any cell shows the same six choices. Formulas shift with the cells, and a formula that pointed at a deleted row or column shows #REF!. Deleting asks first and never deletes the last row or column.</li>
+  </ul>
+  <h3 style="margin:18px 0 6px">Getting started</h3>
+  <p>Open personal-spreadsheet.html in a modern web browser (Chrome, Edge, Firefox or Safari). On a phone, open it in the browser itself, not in a file preview. Click or tap any cell and start typing. Press Enter to finish and move down.</p>
+  <p><b>Your work saves itself.</b> As you type, your work is saved automatically on the device you are using. You can close the browser and come back later; your spreadsheet will be as you left it. The Save button does something extra: it stores the whole workbook under a name, so you can keep several separate workbooks and open them again with Open saved… File → Save workbook to folder… saves the whole workbook (all sheets, formulas kept) as a file you can keep in any folder or move to another device; File → Load workbook from folder… opens one back up.</p>
+  <p><b>One honest warning:</b> because workbooks live in the browser on that device, clearing the browser's site data erases them. For anything important, also keep a copy with Export CSV or a printed Report.</p>
+  <h3 style="margin:18px 0 6px">Entering data and moving around</h3>
+  <ul>
+    <li><b>Type in a cell.</b> Click or tap the cell, type a number or words, then press Enter, Tab, or an arrow key to move on. What you type is saved as you go.</li>
+    <li><b>The formula bar.</b> The long box at the top shows the contents of the cell you are on. For a formula cell it shows the formula itself, not just the answer.</li>
+    <li><b>Moving.</b> Arrow keys move one cell. Enter moves down. On a phone or tablet, tap the cell you want.</li>
+    <li><b>Numbers vs. words.</b> Type numbers plainly, like 129 or 19.95. Anything starting with = is treated as a formula.</li>
+  </ul>
+  <h3 style="margin:18px 0 6px">Formulas do the arithmetic</h3>
+  <p>A formula starts with =. Instead of typing numbers into the formula, point it at cells, so the answer updates when the numbers change. Examples: =A2+B2 adds the two cells; =SUM(A2:A10) adds the whole range; =AVERAGE(B2:B10) averages the range; =A2*0.08 multiplies A2 by 0.08 (for example, tax); =IF(A2&gt;100,"Big","Small") shows Big or Small depending on A2.</p>
+  <p><b>Formula results show in red</b>, so you can tell at a glance which cells are calculated and which were typed in. <b>Locked references:</b> $A$1 keeps pointing at A1 even when the formula is copied elsewhere. Plain A1 shifts as it moves. <b>Errors:</b> if a formula points at a cell that gets deleted, it shows #REF! instead of quietly using the wrong cell. Other mistakes show an error in the cell — check the formula in the formula bar. <b>Dates:</b> real dates are checked as you type, so an impossible date is caught rather than stored.</p>
+  <p><b>The function list:</b> Totals and averages — SUM, AVERAGE, COUNT, MIN, MAX, MEDIAN. Conditional totals — SUMIF, SUMIFS, COUNTIF, COUNTIFS. Choices and logic — IF, IFERROR, AND, OR, NOT. Lookups — VLOOKUP, XLOOKUP, INDEX, MATCH. Money — PMT, FV, NPV, IRR. Words and dates — common text functions (joining, trimming, upper/lower case) and date functions (today, parts of a date, adding months). Example: =SUMIF(A2:A20,"Housing",C2:C20) adds column C only where column A says Housing.</p>
+  <h3 style="margin:18px 0 6px">Workbooks and sheets</h3>
+  <p>A workbook is one saved file of work. Inside it, sheets are the tabs above the grid — one for each related list, for example one tab per month, or Budget, Expenses and Inventory together.</p>
+  <ul>
+    <li><b>+ Sheet</b> adds a new tab to the current workbook. Tap a tab to switch to it.</li>
+    <li>Click the × on a sheet tab to close (delete) that sheet after confirmation. Undo brings it back. The Data menu also has Delete sheet.</li>
+    <li><b>Save</b> stores the whole workbook — every tab at once — under a name. You never save sheets one by one.</li>
+    <li><b>Open saved…</b> brings a saved workbook back with all its tabs together, exactly as saved.</li>
+    <li><b>New workbook</b> starts a fresh, empty workbook.</li>
+    <li><b>Delete saved</b> removes a saved workbook you no longer need.</li>
+  </ul>
+  <p>Keep related sheets together. If sheets belong together, put them in one workbook. They save together, open together, and copy and paste between them easily.</p>
+  <h3 style="margin:18px 0 6px">Rows, columns and selections</h3>
+  <p><b>Adding and inserting:</b> + Row and + Column add a blank row at the bottom or a column at the right. Insert row above and Insert column before slip a blank one in at the cell you are on, and the row of buttons under the formula bar adds the other two directions — + Row below and + Column right — plus Delete row and Delete column, all at the cell you are on. Right-clicking any cell shows the same six choices. Formulas shift their references to match, including ranges — nothing silently points at the wrong data.</p>
+  <p><b>Selecting:</b> a block of cells — click the first cell, then Shift+click the last one, or click and drag across them. A whole row or column — tap its number or letter in the header; it highlights, and tapping the same header again clears it. A group of rows or columns — tap the first header, then Shift+click the last header, or drag across the headers. To jump somewhere far away, type the destination in the Go to box next to Paste — a cell like Z40, a row number like 40, or a column letter like Z — then press Go to or Enter. The title and option bars stay pinned at the top while the grid scrolls, so the Go to box is always at hand.</p>
+  <p><b>The quick answer:</b> when you select a block of cells, a readout appears showing Sum, Average and Count for the numbers in it (visible rows only, formulas counted by their results). That is the fastest way to check a column without writing a formula.</p>
+  <p><b>Deleting rows and columns:</b> select one row or column, or a group of them, using the headers, then press Delete selected. Or delete just the row or column the cursor is on with Delete row or Delete column in the button row under the formula bar, or from the right-click menu — deleting asks first, and never deletes the last row or column. Formulas after the deleted block shift up or left to match. A formula that pointed inside the deleted block shows #REF!, so the break is visible instead of hidden. Deleting is undoable. If nothing is selected, the Delete selected button tells you to tap a header first and deletes nothing.</p>
+  <h3 style="margin:18px 0 6px">Copy, paste and undo</h3>
+  <p><b>Copying:</b> press Copy and the app takes whatever you have selected, in this order: a block of cells, if you selected one; otherwise a highlighted row or column selection; otherwise just the cell you are on. It copies the values as written — formulas travel as formulas, not as frozen answers. Rows hidden by a filter are skipped. When the browser allows it, the block also goes onto the system clipboard as tab-separated text, so it pastes into other apps too.</p>
+  <p><b>Pasting, including into another workbook:</b> copy in the first sheet or workbook; switch sheets, or use Open saved… to open the other workbook (the copied block survives the switch); tap the cell where the block should start, then press Paste. The grid grows if the block needs more room.</p>
+  <p><b>Undo:</b> press Undo, or Ctrl+Z (on a Mac, Cmd+Z), to step backwards — up to 50 steps. Undo covers cell edits, inserted and deleted rows and columns, adding rows, columns and sheets, deleting a sheet, sorts, column math and filters. Switching workbooks is the one thing it cannot undo, and while you are in the middle of typing, Ctrl+Z undoes your typing first, as usual.</p>
+  <h3 style="margin:18px 0 6px">Sort, filter, totals and column math</h3>
+  <p><b>Sorting:</b> pick a column in Sort by, then press Sort A→Z or Sort Z→A. Whole rows move together, so a name never gets separated from its numbers. Tick "First row is a header" when row 1 holds titles, so the titles stay at the top.</p>
+  <p><b>Filtering:</b> choose the column to filter on, choose how to compare (contains, is greater than, is less than, or is exactly equal to), type the value to match and press Apply filter. Numbers compare as numbers when both sides are numbers; otherwise the comparison is text, ignoring capital letters. Empty cells never match. Clear filter brings every row back — filtering hides rows, it never deletes them. Export filtered CSV saves only the rows currently showing, header included.</p>
+  <p><b>Totals:</b> press Σ Totals to switch on a totals row under your data. It adds up each numeric column for the rows currently visible, so it follows your filter. The totals row sits right after the last used visible row.</p>
+  <p><b>Column math</b> applies one operation to a whole column at once — for example adding a fee to every price, or applying a percentage. Pick the column, pick the operation, and apply. It is undoable if you change your mind.</p>
+  <h3 style="margin:18px 0 6px">Charts, templates and color schemes</h3>
+  <p><b>A line chart in seconds:</b> choose the column in the Line chart list, then press Show chart. Or choose Σ Totals to chart one point per totaled column. The chart uses the rows currently visible, so a filter changes the chart too. Labels along the bottom come from the first column (names, months), or from row numbers if that column is empty, and the column's header becomes the chart title. Press Close chart to put it away. Each point carries its value; when points crowd together, some values are skipped so they stay readable. The report prints the chart with dark labels on white, so the numbers print clearly in any color scheme. For a pie chart, choose Pie in the Chart list instead: each slice is crosshatched with a different pattern, so the sections stay distinct in black and white as well as in color, and the legend gives each slice's value and percentage. A pie needs positive numbers — zero or negative values are skipped.</p>
+  <p><b>Templates:</b> choose one under Templates and press Load template. Monthly budget — categories with Budgeted, Actual and a Difference column that calculates itself. Expense tracker — a dated list with amounts and a running total. Inventory — items with quantities and values that total themselves. A template always starts a new sheet in your workbook. It never overwrites anything you already have, and if the name is taken, the new sheet is numbered instead.</p>
+  <p><b>Color schemes:</b> pick a look under Color scheme: Teal (the default), Ocean blue, Forest green, Sunset orange, Slate gray, or Dark — a near-black scheme with light text, easy on the eyes at night. The app remembers your choice. Printing stays light in every scheme, including Dark, so printouts always come out black text on white paper.</p>
+  <h3 style="margin:18px 0 6px">CSV files</h3>
+  <p>A CSV file is the plain-text form of one sheet — the format other spreadsheet programs, banks and websites trade in. CSV works one sheet at a time: Import CSV loads one CSV file into the sheet you are on, replacing what is there (import into a new sheet first if you want to keep the current one). Export CSV downloads the sheet you are on as a CSV file. Export filtered CSV downloads only the rows a filter is showing. The downloaded file name includes the workbook name and the date and time, so one export never overwrites an earlier one. Sheets that belong together: keep them as tabs in one workbook rather than as separate CSV files.</p>
+  <h3 style="margin:18px 0 6px">Reports and printing</h3>
+  <p>The grid is for working. The Report is for paper and for sharing: a clean, borderless page with no gridlines, centered, showing calculated values only. Type a title in Report title if you want one, press Report to see the print view, and from there print it, or press Save as .docx to save it as a Word document. Tick 📈 Chart in report in the menu bar, next to View, to add a chart of the current sheet to the report, drawn fresh from your latest numbers, centered below the table and sized to the page. The header row repeats at the top of every printed page, and rows are never split across pages. Filtered-out rows are left out, and the Totals row prints when Totals is on. If "First row is a header" is on but row 1 is empty, no fake header row of column letters is printed — just your data. Print / PDF in the File menu prints the sheet itself and can also save it as a PDF from the print dialog. <b>Print dialog setting:</b> for reports, margins and the browser's header and footer no longer depend on the dialog — the report sets its own margins and leaves no room for the browser's program name, time, or page address. (Sheet printouts still follow the dialog.)</p>
+  <h3 style="margin:18px 0 6px">Good to know</h3>
+  <p><b>What the app deliberately does not do:</b> no pivot tables, no cell formatting (fonts, colors, borders inside the grid), and no formulas that reach across sheets. Each sheet calculates within itself. One chart type — the line chart. CSV moves one sheet at a time, by design.</p>
+  <p><b>If something looks wrong:</b> the buttons do nothing on your phone — you are probably looking at a file preview, which cannot run the app. Open the file in the browser itself instead; the iPhone Files and chat previews both have this limit. The grid scrolls sideways on a narrow phone screen — that is normal. A printout came out faint or reversed — printing always uses black text on white paper in every scheme, Dark included; if an old copy of the file prints dark, download the current file and print from that, and keep Margins on Default. A formula shows #REF! — it pointed at a row or column that was deleted; undo the delete, or fix the formula in the formula bar. Your workbook is missing — workbooks live in the browser on that device; opening the file in a different browser, or after clearing browser data, starts empty. Keep an Export CSV or a printed Report of anything important.</p>
+  <p><b>The one-minute routine:</b> open the file in your browser; pick the right tab, or start one with + Sheet or a template; type your numbers and let formulas (shown in red) do the math; sort or filter when you want a closer look; finish with a Report to print or save as a Word file.</p>
+  </div>
+</div>
+
+<div class="bar no-print"><div id="tabs"></div></div>
+
+<div id="gridWrap" aria-label="Spreadsheet grid"><div id="grid"><noscript><div style="padding:14px;color:#b91c1c">This preview does not run JavaScript, so the grid below is only a picture. Open this file in a modern browser with JavaScript enabled to use the spreadsheet.</div></noscript><table id="staticGrid" style="border-collapse:collapse;font-size:14px"><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569"></th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">A</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">B</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">C</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">D</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">E</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">F</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">G</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">H</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">I</th><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:120px;text-align:center;color:#475569">J</th></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">1</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">2</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">3</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">4</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">5</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">6</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">7</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">8</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">9</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">10</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">11</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">12</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">13</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">14</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">15</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">16</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">17</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">18</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">19</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr><tr><th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:3px 8px;min-width:34px;text-align:center;color:#475569">20</th><td style="width:120px;height:26px;border:1px solid #e2e8f0"></td>></td>></td>></td>></td>></td>></td>></td>></td>></td></tr></table></div></div>
+<div id="note"></div>
+<div id="reportView"></div>
+<footer>© 2026 C. Osegueda. All rights reserved.</footer>
+<div id="versionTag" class="no-print">V2.18.5</div>
+<script>
+"use strict";
+/* ================= State ================= */
+let sheets = [{ name: "Sheet1", grid: [] }];
+let sheetIdx = 0;
+let activeCell = "A1";
+let totalsOn = false;
+let filterState = null; // {col, text, mode}
+let selRow = null, selCol = null; // highlighted row / column (by header tap)
+/* Undo: snapshots of the workbook taken before each user-initiated change.
+   Covers cell edits, inserts, +Row/+Column/+Sheet, sheet deletes, sorts, column math and
+   filters — not workbook switching (New / Open / Delete saved). */
+let undoStack=[];
+let pendingUndo=null, pendingCell=null; // snapshot taken when a cell edit starts
+function snapshot(){ try{ return JSON.stringify({sheets, idx:sheetIdx, hidden:[...hiddenRows], filter:filterState}); }catch(e){ return null; } }
+function pushSnapshot(s){ if(!s) return; undoStack.push(s); if(undoStack.length>50) undoStack.shift(); }
+function pushUndo(){ pushSnapshot(snapshot()); }
+function undo(){
+  if(!undoStack.length){ setStatus("Nothing to undo."); return; }
+  let snap; try{ snap=JSON.parse(undoStack.pop()); }catch(e){ setStatus("Nothing to undo."); return; }
+  sheets=snap.sheets; sheetIdx=Math.max(0,Math.min(snap.idx, sheets.length-1));
+  hiddenRows=new Set(snap.hidden||[]); filterState=snap.filter||null;
+  selRow=null; selCol=null; selRowEnd=null; selColEnd=null; headerDrag=null; rangeSel=null; anchorCell=null; pendingUndo=null; pendingCell=null;
+  if(filterState){ $("filterText").value=filterState.text||""; $("filterMode").value=filterState.mode||"contains"; $("filterCol").value=colLetters(filterState.col); }
+  else $("filterText").value="";
+  $("rangeMath").textContent="";
+  renderTabs(); renderGrid(); saveDraft();
+  setStatus("Undid the last change ("+undoStack.length+" left).");
+}
+/* Multi-row / multi-column selection (tap a header, Shift+click or drag
+   across headers for a group). selRowEnd/selColEnd null = single row/column. */
+let selRowEnd=null, selColEnd=null;
+let headerDrag=null; // {kind:'row'|'col', anchor, end, moved}
+function selRowMin(){ return selRow===null? null : Math.min(selRow, selRowEnd===null? selRow : selRowEnd); }
+function selRowMax(){ return selRow===null? null : Math.max(selRow, selRowEnd===null? selRow : selRowEnd); }
+function selColMin(){ return selCol===null? null : Math.min(selCol, selColEnd===null? selCol : selColEnd); }
+function selColMax(){ return selCol===null? null : Math.max(selCol, selColEnd===null? selCol : selColEnd); }
+function inSelRow(r){ return selRow!==null && r>=selRowMin() && r<=selRowMax(); }
+function inSelCol(c){ return selCol!==null && c>=selColMin() && c<=selColMax(); }
+function updateHeaderUI(){
+  // Re-paint header highlights without rebuilding the grid, so a drag
+  // across headers is never interrupted by its own refresh.
+  document.querySelectorAll("#grid tr.selRow").forEach(tr=>tr.classList.remove("selRow"));
+  document.querySelectorAll("#grid .selHead").forEach(th=>th.classList.remove("selHead"));
+  document.querySelectorAll("#grid td.selCol").forEach(td=>td.classList.remove("selCol"));
+  if(selRow!==null){
+    document.querySelectorAll("#grid .rowHead").forEach(th=>{ if(inSelRow(+th.dataset.r)) th.classList.add("selHead"); });
+    document.querySelectorAll("#grid tr").forEach(tr=>{ const th=tr.querySelector(".rowHead"); if(th && inSelRow(+th.dataset.r)) tr.classList.add("selRow"); });
+  }
+  if(selCol!==null){
+    document.querySelectorAll("#grid .colHead").forEach(th=>{ if(inSelCol(+th.dataset.c)) th.classList.add("selHead"); });
+    document.querySelectorAll("#grid td").forEach(td=>{ const inp=td.querySelector(".cell"); if(inp && inSelCol(+inp.dataset.c)) td.classList.add("selCol"); });
+  }
+}
+let anchorCell=null, rangeSel=null, dragging=false; // rangeSel: {r1,r2,c1,c2}
+function inRange(r,c){ return rangeSel && r>=rangeSel.r1 && r<=rangeSel.r2 && c>=rangeSel.c1 && c<=rangeSel.c2; }
+function showRangeMath(){
+  const sh=sheets[sheetIdx]; const el=$("rangeMath"); if(!el) return;
+  if(!sh || !rangeSel){ el.textContent=""; return; }
+  let sum=0, count=0;
+  for(let r=rangeSel.r1;r<=rangeSel.r2;r++){
+    if(hiddenRows.has(r)) continue;
+    for(let c=rangeSel.c1;c<=rangeSel.c2;c++){
+      const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+      if(raw==="") continue;
+      let disp=raw;
+      if(typeof raw==="string" && raw.startsWith("=")) disp=evalFormulaText(sh, raw).text;
+      if(isNumLike(disp)){ sum+=Number(disp); count++; }
+    }
+  }
+  el.textContent=count? "Sum: "+fmtNum(sum)+" · Avg: "+fmtNum(sum/count)+" · Count: "+count : "No numbers in selection";
+}
+function updateRangeUI(){
+  document.querySelectorAll("#grid td.selRange").forEach(td=>td.classList.remove("selRange"));
+  if(!rangeSel) return;
+  document.querySelectorAll("#grid .cell").forEach(inp=>{
+    const r=+inp.dataset.r, c=+inp.dataset.c;
+    if(inRange(r,c)) inp.parentElement.classList.add("selRange");
+  });
+  showRangeMath();
+}
+function shiftRange(kind, idx){
+  if(rangeSel){
+    if(kind==="row"){
+      if(idx<=rangeSel.r1){ rangeSel.r1++; rangeSel.r2++; }
+      else if(idx<=rangeSel.r2){ rangeSel.r2++; }
+    } else {
+      if(idx<=rangeSel.c1){ rangeSel.c1++; rangeSel.c2++; }
+      else if(idx<=rangeSel.c2){ rangeSel.c2++; }
+    }
+  }
+  if(anchorCell){
+    if(kind==="row" && anchorCell.r>=idx) anchorCell.r++;
+    if(kind==="col" && anchorCell.c>=idx) anchorCell.c++;
+  }
+}
+let hiddenRows = new Set();
+
+/* ================= Helpers ================= */
+function colLetters(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function colIndex(letters){ let n=0; for(const ch of letters) n=n*26+(ch.charCodeAt(0)-64); return n-1; }
+function cellRef(r,c){ return colLetters(c)+(r+1); }
+function parseRef(ref){ const m=/^\$?([A-Z]+)\$?(\d+)$/.exec(ref); if(!m) return null; return { r:+m[2]-1, c:colIndex(m[1]) }; }
+function sheetCols(sh){ return sh.grid.reduce((m,row)=>Math.max(m,row.length),0); }
+function ensure(sh,r,c){ while(sh.grid.length<=r) sh.grid.push(new Array(sheetCols(sh)).fill("")); const row=sh.grid[r]; while(row.length<=c) row.push(""); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmtNum(n){ if(!isFinite(n)) return String(n); const r=Math.round(n*1e10)/1e10; return String(r===-0?0:r); }
+function toNum(v){ if(typeof v==="number") return v; if(typeof v==="boolean") return v?1:0; if(typeof v==="string"){ const t=v.trim(); if(t!=="" && !isNaN(Number(t))) return Number(t); } return 0; }
+function isNumLike(v){ if(typeof v==="number") return true; if(typeof v==="string"){ const t=v.trim(); return t!=="" && !isNaN(Number(t)); } return false; }
+function sameVal(a,b){
+  if(typeof a==="number" && typeof b==="number") return a===b;
+  if(isNumLike(a) && isNumLike(b)) return Number(a)===Number(b);
+  return String(a).toLowerCase()===String(b).toLowerCase();
+}
+function cmpVal(a,b){
+  if(isNumLike(a) && isNumLike(b)) return Number(a)-Number(b);
+  const x=String(a).toLowerCase(), y=String(b).toLowerCase();
+  return x<y?-1:(x>y?1:0);
+}
+class FErr extends Error { constructor(code){ super(code); this.code=code; } }
+function err(code){ throw new FErr(code); }
+
+/* ================= Formula parser → AST ================= */
+function parseFormula(src){
+  let pos=0; const s=src;
+  function skip(){ while(pos<s.length && /\s/.test(s[pos])) pos++; }
+  function peek(){ skip(); return s[pos]; }
+  function parseExpr(){ return parseCompare(); }
+  function parseCompare(){
+    let left=parseConcat();
+    while(true){ skip(); const op=s.slice(pos,pos+2)==="<="||s.slice(pos,pos+2)===">="||s.slice(pos,pos+2)==="<>" ? s.slice(pos,pos+2) : (s[pos]==="="||s[pos]==="<"||s[pos]===">" ? s[pos] : null); if(!op) break; pos+=op.length; const right=parseConcat(); left={t:"bin",op,left,right}; }
+    return left;
+  }
+  function parseConcat(){
+    let left=parseAdd();
+    while(true){ skip(); if(s[pos]!=="&") break; pos++; const right=parseAdd(); left={t:"bin",op:"&",left,right}; }
+    return left;
+  }
+  function parseAdd(){
+    let left=parseMul();
+    while(true){ skip(); if(s[pos]!=="+" && s[pos]!=="-") break; const op=s[pos++]; const right=parseMul(); left={t:"bin",op,left,right}; }
+    return left;
+  }
+  function parseMul(){
+    let left=parsePow();
+    while(true){ skip(); if(s[pos]!=="*" && s[pos]!=="/") break; const op=s[pos++]; const right=parsePow(); left={t:"bin",op,left,right}; }
+    return left;
+  }
+  function parsePow(){
+    let left=parseUnary();
+    skip(); if(s[pos]==="^"){ pos++; const right=parsePow(); return {t:"bin",op:"^",left,right}; }
+    return left;
+  }
+  function parseUnary(){
+    skip();
+    if(s[pos]==="-"){ pos++; return {t:"neg",v:parseUnary()}; }
+    if(s[pos]==="+"){ pos++; return parseUnary(); }
+    let node=parsePrimary();
+    skip(); if(s[pos]==="%"){ pos++; node={t:"pct",v:node}; }
+    return node;
+  }
+  function parsePrimary(){
+    skip();
+    const ch=s[pos];
+    /* A #REF! left behind by a deleted row or column is a real value, not
+       a typo: it parses, so the cell shows #REF! (and so does anything
+       that points at it) instead of a generic #ERR. A range with a broken
+       end, like SUM(#REF!:A2) or SUM(A1:#REF!), is broken as a whole. */
+    if(s.slice(pos,pos+5)==="#REF!"){
+      pos+=5; skip();
+      if(s[pos]===":"){
+        pos++; skip();
+        const m2=/^\$?[A-Za-z]+\$?\d+/.exec(s.slice(pos));
+        if(m2) pos+=m2[0].length;
+        else if(s.slice(pos,pos+5)==="#REF!") pos+=5;
+        else err("#ERR");
+      }
+      return {t:"referr"};
+    }
+    if(ch==="("){ pos++; const e=parseExpr(); skip(); if(s[pos]!==")") err("#ERR"); pos++; return e; }
+    if(ch==='"'){ pos++; let out=""; while(pos<s.length){ if(s[pos]==='"'){ if(s[pos+1]==='"'){ out+='"'; pos+=2; continue; } pos++; break; } out+=s[pos++]; } return {t:"str",v:out}; }
+    if(/[0-9.]/.test(ch||"")){ const m=/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(pos)); if(!m) err("#ERR"); pos+=m[0].length; return {t:"num",v:parseFloat(m[0])}; }
+    if(/[A-Za-z_$.]/.test(ch||"")){
+      // Cell references are checked first so absolute refs such as $A$1
+      // are not mistaken for function/name tokens.
+      const cellMatch=/^\$?[A-Za-z]+\$?\d+/.exec(s.slice(pos));
+      const m=cellMatch || /^\$?[A-Za-z_][A-Za-z0-9_.]*\$?/.exec(s.slice(pos));
+      if(!m) err("#ERR");
+      let id=m[0]; pos+=id.length;
+      skip();
+      if(s[pos]==="("){ // function call
+        pos++; const args=[]; skip();
+        if(s[pos]!==")"){ while(true){ args.push(parseArg()); skip(); if(s[pos]===","){ pos++; continue; } break; } }
+        skip(); if(s[pos]!==")") err("#ERR"); pos++;
+        return {t:"call",name:id.replace(/\$/g,"").toUpperCase(),args};
+      }
+      const up=id.replace(/\$/g,"").toUpperCase();
+      if(up==="TRUE") return {t:"bool",v:true};
+      if(up==="FALSE") return {t:"bool",v:false};
+      const ref=parseRef(up);
+      if(ref){
+        skip();
+        if(s[pos]===":"){
+          pos++; skip();
+          if(s.slice(pos,pos+5)==="#REF!"){ pos+=5; return {t:"referr"}; }
+          const m2=/^\$?[A-Za-z]+\$?\d+/.exec(s.slice(pos)); if(!m2) err("#ERR"); const ref2=parseRef(m2[0].replace(/\$/g,"").toUpperCase()); pos+=m2[0].length; if(!ref2) err("#ERR"); return {t:"range",r1:ref.r,c1:ref.c,r2:ref2.r,c2:ref2.c};
+        }
+        return {t:"ref",r:ref.r,c:ref.c};
+      }
+      err("#ERR");
+    }
+    err("#ERR");
+  }
+  function parseArg(){
+    // A range (A1:B5) parses as one node; anything else is a normal expression.
+    skip();
+    const save=pos;
+    const m1=/^\$?[A-Za-z]+\$?\d+/.exec(s.slice(pos));
+    if(m1){
+      const after=pos+m1[0].length; let j=after; while(j<s.length && /\s/.test(s[j])) j++;
+      if(s[j]===":"){
+        const m2=/^\$?[A-Za-z]+\$?\d+/.exec(s.slice(j+1));
+        if(m2){
+          const r1=parseRef(m1[0].replace(/\$/g,"").toUpperCase()), r2=parseRef(m2[0].replace(/\$/g,"").toUpperCase());
+          if(r1 && r2){ pos=j+1+m2[0].length; return {t:"range",r1:r1.r,c1:r1.c,r2:r2.r,c2:r2.c}; }
+        }
+      }
+    }
+    pos=save;
+    return parseExpr();
+  }
+  const ast=parseExpr(); skip(); if(pos<s.length) err("#ERR");
+  return ast;
+}
+
+/* ================= Evaluator ================= */
+function evalCell(sh, r, c, seen){
+  const key=r+","+c;
+  if(seen.has(key)) err("#CIRC!");
+  const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+  if(typeof raw==="string" && raw.startsWith("=")){
+    seen.add(key);
+    try{ const v=evalNode(sh, parseFormula(raw.slice(1)), seen); return disp(v); }
+    finally{ seen.delete(key); }
+  }
+  return { text: raw, err: false };
+}
+function disp(v){
+  if(v===true) return { text:"TRUE", err:false };
+  if(v===false) return { text:"FALSE", err:false };
+  if(typeof v==="number") return { text:fmtNum(v), err:false };
+  return { text:String(v), err:false };
+}
+function evalNode(sh, node, seen){
+  switch(node.t){
+    case "num": case "str": case "bool": return node.v;
+    case "ref": return rawCellValue(sh, node.r, node.c, seen);
+    case "referr": err("#REF!");
+    case "range": err("#ERR");
+    case "neg": return -toNum(evalNode(sh, node.v, seen));
+    case "pct": return toNum(evalNode(sh, node.v, seen))/100;
+    case "bin": return evalBin(sh, node, seen);
+    case "call": return evalCall(sh, node, seen);
+  }
+  err("#ERR");
+}
+function rawCellValue(sh, r, c, seen){
+  const key=r+","+c;
+  if(seen.has(key)) err("#CIRC!");
+  const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+  if(typeof raw==="string" && raw.startsWith("=")){
+    seen.add(key);
+    try{ return evalNode(sh, parseFormula(raw.slice(1)), seen); }
+    finally{ seen.delete(key); }
+  }
+  if(raw==="" ) return "";
+  if(isNumLike(raw)) return Number(raw);
+  if(String(raw).toUpperCase()==="TRUE") return true;
+  if(String(raw).toUpperCase()==="FALSE") return false;
+  return raw;
+}
+function evalBin(sh, node, seen){
+  const op=node.op;
+  if(op==="&"){ const a=evalNode(sh,node.left,seen), b=evalNode(sh,node.right,seen); return dispStr(a)+dispStr(b); }
+  const a=evalNode(sh,node.left,seen), b=evalNode(sh,node.right,seen);
+  if(op==="=") return sameVal(a,b);
+  if(op==="<>" ) return !sameVal(a,b);
+  if(op==="<" || op===">" || op==="<=" || op===">="){ const d=cmpVal(a,b); return op==="<"? d<0 : op===">"? d>0 : op==="<="? d<=0 : d>=0; }
+  const x=toNum(a), y=toNum(b);
+  if(op==="+") return x+y;
+  if(op==="-") return x-y;
+  if(op==="*") return x*y;
+  if(op==="/"){ if(y===0) err("#DIV/0!"); return x/y; }
+  if(op==="^") return Math.pow(x,y);
+  err("#ERR");
+}
+function dispStr(v){ if(v===true) return "TRUE"; if(v===false) return "FALSE"; if(typeof v==="number") return fmtNum(v); return String(v); }
+function expandRange(sh, node, seen){
+  const vals=[];
+  const r1=Math.min(node.r1,node.r2), r2=Math.max(node.r1,node.r2), c1=Math.min(node.c1,node.c2), c2=Math.max(node.c1,node.c2);
+  for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++){
+    try{ vals.push({ r, c, v: rawCellValue(sh, r, c, seen) }); }
+    catch(e){ if(e instanceof FErr && (e.code==="#CIRC!" || e.code==="#DIV/0!")) throw e; }
+  }
+  return vals;
+}
+function argVals(sh, node, seen){
+  // Flatten one argument (scalar or range) into values.
+  if(node.t==="range") return expandRange(sh, node, seen).map(x=>x.v);
+  return [evalNode(sh, node, seen)];
+}
+function numList(sh, args, seen){
+  const out=[];
+  for(const a of args) for(const v of argVals(sh, a, seen)){ if(typeof v==="number") out.push(v); else if(isNumLike(v)) out.push(Number(v)); }
+  return out;
+}
+function matchCrit(value, crit){
+  if(typeof crit==="string"){
+    const m=/^(<=|>=|<>|<|>|=)(.*)$/.exec(crit);
+    if(m){
+      const op=m[1], operand=m[2];
+      if(isNumLike(operand) && isNumLike(value)){ const x=Number(value), y=Number(operand); return op==="<"? x<y : op===">"? x>y : op==="<="? x<=y : op===">="? x>=y : op==="<>"? x!==y : x===y; }
+      const d=cmpVal(value, operand);
+      return op==="<"? d<0 : op===">"? d>0 : op==="<="? d<=0 : op===">="? d>=0 : op==="<>"? d!==0 : d===0;
+    }
+  }
+  return sameVal(value, crit);
+}
+function rangeCells(sh, node, seen){
+  if(node.t!=="range") err("#ERR");
+  return expandRange(sh, node, seen);
+}
+function fmtDate(y, m, d){
+  const dt=new Date(y, m-1, d);
+  if(isNaN(dt.getTime()) || dt.getFullYear()!==y || dt.getMonth()!==m-1 || dt.getDate()!==d) err("#ERR");
+  const p=n=>String(n).padStart(2,"0");
+  return dt.getFullYear()+"-"+p(dt.getMonth()+1)+"-"+p(dt.getDate());
+}
+function parseDateStr(v){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+  if(!m) err("#ERR");
+  const y=+m[1], mo=+m[2], day=+m[3], d=new Date(y,mo-1,day);
+  if(d.getFullYear()!==y || d.getMonth()!==mo-1 || d.getDate()!==day) err("#ERR");
+  return d;
+}
+function evalCall(sh, node, seen){
+  const name=node.name, A=node.args;
+  const need=(n)=>{ if(A.length<n) err("#ERR"); };
+  if(name==="IF"){ need(2); const c=evalNode(sh,A[0],seen); const branch=(c===false||c===0||c==="")? A[2]:A[1]; if(branch===undefined) return false; return evalNode(sh,branch,seen); }
+  if(name==="IFERROR"){ need(2); try{ return evalNode(sh,A[0],seen); }catch(e){ if(e instanceof FErr) return evalNode(sh,A[1],seen); throw e; } }
+  switch(name){
+    case "SUM": return numList(sh,A,seen).reduce((a,b)=>a+b,0);
+    case "AVERAGE": { const v=numList(sh,A,seen); return v.length? v.reduce((a,b)=>a+b,0)/v.length : err("#DIV/0!"); }
+    case "COUNT": return numList(sh,A,seen).length;
+    case "COUNTA": { let n=0; for(const a of A) for(const v of argVals(sh,a,seen)) if(v!=="") n++; return n; }
+    case "MIN": { const v=numList(sh,A,seen); return v.length? Math.min(...v) : 0; }
+    case "MAX": { const v=numList(sh,A,seen); return v.length? Math.max(...v) : 0; }
+    case "MEDIAN": { const v=numList(sh,A,seen).sort((a,b)=>a-b); if(!v.length) err("#ERR"); const m=Math.floor(v.length/2); return v.length%2? v[m] : (v[m-1]+v[m])/2; }
+    case "ABS": need(1); return Math.abs(toNum(evalNode(sh,A[0],seen)));
+    case "ROUND": need(2); { const x=toNum(evalNode(sh,A[0],seen)), p=toNum(evalNode(sh,A[1],seen)); const f=Math.pow(10,p); return Math.round(x*f)/f; }
+    case "ROUNDUP": need(2); { const x=toNum(evalNode(sh,A[0],seen)), p=toNum(evalNode(sh,A[1],seen)); const f=Math.pow(10,p); return (x>=0? Math.ceil(x*f): Math.floor(x*f))/f; }
+    case "ROUNDDOWN": need(2); { const x=toNum(evalNode(sh,A[0],seen)), p=toNum(evalNode(sh,A[1],seen)); const f=Math.pow(10,p); return (x>=0? Math.floor(x*f): Math.ceil(x*f))/f; }
+    case "INT": need(1); return Math.floor(toNum(evalNode(sh,A[0],seen)));
+    case "SQRT": need(1); { const x=toNum(evalNode(sh,A[0],seen)); if(x<0) err("#ERR"); return Math.sqrt(x); }
+    case "POWER": need(2); return Math.pow(toNum(evalNode(sh,A[0],seen)), toNum(evalNode(sh,A[1],seen)));
+    case "AND": { for(const a of A) { const v=evalNode(sh,a,seen); if(v===false||v===0||v==="") return false; } return true; }
+    case "OR": { for(const a of A) { const v=evalNode(sh,a,seen); if(!(v===false||v===0||v==="")) return true; } return false; }
+    case "NOT": need(1); { const v=evalNode(sh,A[0],seen); return v===false||v===0||v===""; }
+    case "SUMIF": {
+      need(2); const crit=evalNode(sh,A[1],seen); const cells=rangeCells(sh,A[0],seen);
+      const sumCells=A[2]? rangeCells(sh,A[2],seen):null;
+      let s=0;
+      cells.forEach((cell,i)=>{ if(matchCrit(cell.v,crit)){ const sv=sumCells? (sumCells[i]? sumCells[i].v : "") : cell.v; if(isNumLike(sv)) s+=Number(sv); else if(typeof sv==="number") s+=sv; } });
+      return s;
+    }
+    case "COUNTIF": { need(2); const crit=evalNode(sh,A[1],seen); return rangeCells(sh,A[0],seen).filter(c=>matchCrit(c.v,crit)).length; }
+    case "SUMIFS": {
+      need(3); const sumCells=rangeCells(sh,A[0],seen); let s=0;
+      sumCells.forEach((cell,i)=>{ let ok=true; for(let k=1;k+1<A.length;k+=2){ const rc=rangeCells(sh,A[k],seen); const crit=evalNode(sh,A[k+1],seen); if(!rc[i] || !matchCrit(rc[i].v,crit)){ ok=false; break; } } if(ok && isNumLike(cell.v)) s+=Number(cell.v); });
+      return s;
+    }
+    case "COUNTIFS": {
+      need(2); const first=rangeCells(sh,A[0],seen); let n=0;
+      first.forEach((cell,i)=>{ let ok=matchCrit(cell.v, evalNode(sh,A[1],seen)); for(let k=2;k+1<A.length && ok;k+=2){ const rc=rangeCells(sh,A[k],seen); if(!rc[i] || !matchCrit(rc[i].v, evalNode(sh,A[k+1],seen))) ok=false; } if(ok) n++; });
+      return n;
+    }
+    case "VLOOKUP": {
+      need(3); const key=evalNode(sh,A[0],seen); const rows2d=rangeToGrid(sh,A[1],seen); const col=toNum(evalNode(sh,A[2],seen)); const exact=A[3]===undefined? true : !(evalNode(sh,A[3],seen)===true || toNum(evalNode(sh,A[3],seen))!==0 && evalNode(sh,A[3],seen)!==false);
+      if(col<1 || (rows2d[0] && col>rows2d[0].length)) err("#ERR");
+      if(exact){ for(const row of rows2d) if(sameVal(row[0],key)) return row[col-1]; err("#N/A"); }
+      let best=undefined; for(const row of rows2d){ if(cmpVal(row[0],key)<=0) best=row[col-1]; else break; } if(best===undefined) err("#N/A"); return best;
+    }
+    case "XLOOKUP": {
+      need(3); const key=evalNode(sh,A[0],seen); const look=rangeCells(sh,A[1],seen); const ret=rangeCells(sh,A[2],seen);
+      for(let i=0;i<look.length;i++) if(sameVal(look[i].v,key)) return ret[i]? ret[i].v : "";
+      if(A[3]!==undefined) return evalNode(sh,A[3],seen);
+      err("#N/A");
+    }
+    case "MATCH": {
+      need(2); const key=evalNode(sh,A[0],seen); const cells=rangeCells(sh,A[1],seen); const type=A[2]===undefined? 0 : toNum(evalNode(sh,A[2],seen));
+      if(type===0){ for(let i=0;i<cells.length;i++) if(sameVal(cells[i].v,key)) return i+1; err("#N/A"); }
+      if(type===1){ let best=-1; for(let i=0;i<cells.length;i++){ if(cmpVal(cells[i].v,key)<=0) best=i; else break; } if(best<0) err("#N/A"); return best+1; }
+      if(type===-1){ let best=-1; for(let i=0;i<cells.length;i++){ if(cmpVal(cells[i].v,key)>=0) best=i; else break; } if(best<0) err("#N/A"); return best+1; }
+      err("#ERR");
+    }
+    case "INDEX": {
+      need(2); const g=rangeToGrid(sh,A[0],seen); const rn=toNum(evalNode(sh,A[1],seen)); const cn=A[2]===undefined? 1 : toNum(evalNode(sh,A[2],seen));
+      if(rn<1 || cn<1 || rn>g.length || !g[rn-1] || cn>g[rn-1].length) err("#ERR");
+      return g[rn-1][cn-1];
+    }
+    case "PMT": {
+      need(3); const rate=toNum(evalNode(sh,A[0],seen)), nper=toNum(evalNode(sh,A[1],seen)), pv=toNum(evalNode(sh,A[2],seen));
+      const fv=A[3]===undefined?0:toNum(evalNode(sh,A[3],seen)), type=A[4]===undefined?0:toNum(evalNode(sh,A[4],seen));
+      if(rate===0) return -(pv+fv)/nper;
+      return -(rate*(fv+pv*Math.pow(1+rate,nper)))/((1+type*rate)*(Math.pow(1+rate,nper)-1));
+    }
+    case "FV": {
+      need(3); const rate=toNum(evalNode(sh,A[0],seen)), nper=toNum(evalNode(sh,A[1],seen)), pmt=toNum(evalNode(sh,A[2],seen));
+      const pv=A[3]===undefined?0:toNum(evalNode(sh,A[3],seen)), type=A[4]===undefined?0:toNum(evalNode(sh,A[4],seen));
+      if(rate===0) return -(pv+pmt*nper);
+      return -(pv*Math.pow(1+rate,nper)+pmt*(1+type*rate)*(Math.pow(1+rate,nper)-1)/rate);
+    }
+    case "NPV": {
+      need(2); const rate=toNum(evalNode(sh,A[0],seen)); const vals=[];
+      for(let i=1;i<A.length;i++) for(const v of argVals(sh,A[i],seen)) if(isNumLike(v)) vals.push(Number(v));
+      let s=0; vals.forEach((v,i)=>{ s+=v/Math.pow(1+rate,i+1); }); return s;
+    }
+    case "IRR": {
+      need(1); const vals=[];
+      for(const v of argVals(sh,A[0],seen)) if(isNumLike(v)) vals.push(Number(v));
+      if(vals.length<2) err("#ERR");
+      const npv=r=>{ let s=0; vals.forEach((v,i)=>{ s+=v/Math.pow(1+r,i); }); return s; };
+      let r=A[1]===undefined?0.1:toNum(evalNode(sh,A[1],seen));
+      for(let i=0;i<100;i++){ const f0=npv(r), d=(npv(r+1e-6)-f0)/1e-6; if(d===0) break; const nr=r-f0/d; if(Math.abs(nr-r)<1e-10){ r=nr; break; } r=nr; if(r<=-0.9999) break; }
+      if(Math.abs(npv(r))<1e-6) return r;
+      let lo=-0.99, hi=10, flo=npv(lo);
+      for(let i=0;i<200;i++){ const mid=(lo+hi)/2, fm=npv(mid); if(Math.abs(fm)<1e-6) return mid; if((flo<0)===(fm<0)){ lo=mid; flo=fm; } else hi=mid; }
+      err("#ERR");
+    }
+    case "CONCAT": { let out=""; for(const a of A) for(const v of argVals(sh,a,seen)) out+=dispStr(v); return out; }
+    case "TEXTJOIN": {
+      need(3); const delim=dispStr(evalNode(sh,A[0],seen)); const ign=evalNode(sh,A[1],seen); const parts=[];
+      for(let i=2;i<A.length;i++) for(const v of argVals(sh,A[i],seen)){ const s2=dispStr(v); if(ign && s2==="") continue; parts.push(s2); }
+      return parts.join(delim);
+    }
+    case "LEFT": need(2); { const s2=dispStr(evalNode(sh,A[0],seen)); return s2.slice(0, Math.max(0,toNum(evalNode(sh,A[1],seen)))); }
+    case "RIGHT": need(2); { const s2=dispStr(evalNode(sh,A[0],seen)); const n=toNum(evalNode(sh,A[1],seen)); return n<=0? "" : s2.slice(-n); }
+    case "MID": need(3); { const s2=dispStr(evalNode(sh,A[0],seen)); const st=toNum(evalNode(sh,A[1],seen)), n=toNum(evalNode(sh,A[2],seen)); return s2.slice(Math.max(0,st-1), Math.max(0,st-1)+n); }
+    case "LEN": need(1); return dispStr(evalNode(sh,A[0],seen)).length;
+    case "TRIM": need(1); return dispStr(evalNode(sh,A[0],seen)).replace(/\s+/g," ").trim();
+    case "UPPER": need(1); return dispStr(evalNode(sh,A[0],seen)).toUpperCase();
+    case "LOWER": need(1); return dispStr(evalNode(sh,A[0],seen)).toLowerCase();
+    case "TODAY": { const d=new Date(); const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+    case "NOW": { const d=new Date(); const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes()); }
+    case "DATE": need(3); return fmtDate(toNum(evalNode(sh,A[0],seen)), toNum(evalNode(sh,A[1],seen)), toNum(evalNode(sh,A[2],seen)));
+    case "YEAR": need(1); return parseDateStr(evalNode(sh,A[0],seen)).getFullYear();
+    case "MONTH": need(1); return parseDateStr(evalNode(sh,A[0],seen)).getMonth()+1;
+    case "DAY": need(1); return parseDateStr(evalNode(sh,A[0],seen)).getDate();
+    case "EDATE": need(2); { const d=parseDateStr(evalNode(sh,A[0],seen)); const m=toNum(evalNode(sh,A[1],seen)); const y=d.getFullYear(), mo=d.getMonth()+m; const nd=new Date(y, mo, 1); const last=new Date(nd.getFullYear(), nd.getMonth()+1, 0).getDate(); nd.setDate(Math.min(d.getDate(), last)); const p=n=>String(n).padStart(2,"0"); return nd.getFullYear()+"-"+p(nd.getMonth()+1)+"-"+p(nd.getDate()); }
+    default: err("#ERR");
+  }
+}
+function rangeToGrid(sh, node, seen){
+  if(node.t!=="range") err("#ERR");
+  const r1=Math.min(node.r1,node.r2), r2=Math.max(node.r1,node.r2), c1=Math.min(node.c1,node.c2), c2=Math.max(node.c1,node.c2);
+  const g=[];
+  for(let r=r1;r<=r2;r++){ const row=[]; for(let c=c1;c<=c2;c++){ try{ row.push(rawCellValue(sh,r,c,seen)); }catch(e){ if(e instanceof FErr && (e.code==="#CIRC!"||e.code==="#DIV/0!")) throw e; row.push(""); } } g.push(row); }
+  return g;
+}
+function evalFormulaText(sh, text){
+  if(!text.startsWith("=")) return { text, err:false };
+  try{ return disp(evalNode(sh, parseFormula(text.slice(1)), new Set())); }
+  catch(e){ if(e instanceof FErr) return { text:e.code, err:true }; return { text:"#ERR", err:true }; }
+}
+
+/* ================= UI ================= */
+function $(id){ return document.getElementById(id); }
+function note(msg){ $("note").textContent=msg||""; }
+function setStatus(msg){ note(msg); }
+function newGrid(rows, cols){ const g=[]; for(let i=0;i<rows;i++) g.push(new Array(cols).fill("")); return g; }
+function deleteSheetAt(index){
+  const sh=sheets[index]; if(!sh) return;
+  if(sheets.length<=1){ setStatus("Can't delete the only sheet in this workbook."); return; }
+  const name=sh.name;
+  if(!window.confirm("Delete the sheet \""+name+"\"? You can undo this with ↩ Undo.")) return;
+  pushUndo();
+  sheets.splice(index,1);
+  if(index<sheetIdx) sheetIdx--;
+  else if(index===sheetIdx) sheetIdx=Math.min(index, sheets.length-1);
+  activeCell="A1"; selRow=null; selCol=null; selRowEnd=null; selColEnd=null; headerDrag=null; rangeSel=null; anchorCell=null;
+  filterState=null; hiddenRows=new Set(); $("filterText").value="";
+  renderTabs(); renderGrid(); saveDraft();
+  setStatus("Deleted sheet \""+name+"\". ↩ Undo brings it back.");
+}
+function renderTabs(){
+  const t=$("tabs"); t.innerHTML="";
+  sheets.forEach((sh,i)=>{
+    const wrap=document.createElement("div");
+    wrap.className="sheet-tab"+(i===sheetIdx?" active":"");
+    const b=document.createElement("button"); b.type="button"; b.className="sheet-name"; b.textContent=sh.name;
+    b.onclick=()=>{ sheetIdx=i; selRow=null; selCol=null; selRowEnd=null; selColEnd=null; headerDrag=null; rangeSel=null; anchorCell=null; renderTabs(); renderGrid(); saveDraft(); };
+    const x=document.createElement("button"); x.type="button"; x.className="sheet-close"; x.textContent="×";
+    x.title="Close (delete) this sheet"; x.setAttribute("aria-label","Close sheet "+sh.name);
+    x.onclick=(ev)=>{ ev.preventDefault(); ev.stopPropagation(); deleteSheetAt(i); };
+    wrap.appendChild(b); wrap.appendChild(x); t.appendChild(wrap);
+  });
+}
+function renderGrid(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const cols=Math.max(10, sheetCols(sh)), rows=Math.max(30, sh.grid.length);
+  let html='<table><tr><th></th>';
+  for(let c=0;c<cols;c++) html+='<th class="colHead'+(inSelCol(c)?' selHead':'')+'" data-c="'+c+'">'+colLetters(c)+'</th>';
+  html+='</tr>';
+  /* Totals row placement: right after the last used visible row, not at the
+     bottom of the grid — a summary belongs next to its data, the way the
+     report already does it. No used visible rows: it stays at the bottom. */
+  let lastUsed=-1;
+  if(totalsOn){
+    for(let r=0;r<sh.grid.length;r++){
+      if(hiddenRows.has(r)) continue;
+      if((sh.grid[r]||[]).some(v=>v)) lastUsed=r;
+    }
+  }
+  const totalsRowHtml=()=>{
+    let h='<tr class="total"><td></td>';
+    for(let c=0;c<cols;c++){
+      let sum=0, any=false;
+      for(let r=0;r<sh.grid.length;r++){
+        if(hiddenRows.has(r)) continue;
+        const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+        if(!raw) continue;
+        const d=evalFormulaText(sh, raw);
+        if(d.err) continue;
+        if(isNumLike(d.text)){ const n=Number(d.text); sum+=n; any=true; }
+      }
+      h+='<td><input class="totalcell" data-c="'+c+'" value="'+(any? fmtNum(sum) : "")+'" disabled></td>';
+    }
+    return h+'</tr>';
+  };
+  for(let r=0;r<rows;r++){
+    if(hiddenRows.has(r)) continue;
+    html+='<tr'+(inSelRow(r)?' class="selRow"':'')+'><th class="rowHead'+(inSelRow(r)?' selHead':'')+'" data-r="'+r+'">'+(r+1)+'</th>';
+    for(let c=0;c<cols;c++){
+      const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+      let disp=raw, col="var(--cell-text)";
+      if(typeof raw==="string" && raw.startsWith("=")){
+        const result=evalFormulaText(sh, raw); disp=result.text;
+        col="var(--formula-text)"; // every formula result displays in red, errors included
+      }
+      html+='<td'+(inSelCol(c)?' class="selCol"': inRange(r,c)?' class="selRange"':'')+'><input class="cell" data-r="'+r+'" data-c="'+c+'" value="'+esc(disp)+'" style="color:'+col+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></td>';
+    }
+    html+='</tr>';
+    if(totalsOn && r===lastUsed) html+=totalsRowHtml();
+  }
+  if(totalsOn && lastUsed<0) html+=totalsRowHtml();
+  html+='</table>';
+  $("grid").innerHTML=html;
+  /* Header taps highlight whole rows or columns (tap again to clear).
+     Shift+click or drag across headers selects a group. */
+  $("grid").querySelectorAll(".rowHead").forEach(th=>{
+    th.addEventListener("mousedown", ()=>{
+      headerDrag={kind:"row", anchor:+th.dataset.r, end:+th.dataset.r, moved:false};
+    });
+    th.addEventListener("mouseenter", ()=>{
+      if(!headerDrag || headerDrag.kind!=="row") return;
+      headerDrag.end=+th.dataset.r; headerDrag.moved=true;
+      selRow=headerDrag.anchor; selRowEnd=headerDrag.end; selCol=null; selColEnd=null;
+      rangeSel=null; anchorCell=null; $("rangeMath").textContent="";
+      activeCell=cellRef(selRowMin(),0);
+      updateHeaderUI();
+    });
+    th.addEventListener("click", e=>{
+      const r=+th.dataset.r;
+      if(headerDrag && headerDrag.moved){ headerDrag=null; return; } // drag already set the range
+      headerDrag=null;
+      if(e.shiftKey && selRow!==null){ selRowEnd=r; selCol=null; selColEnd=null; }
+      else { selRow=(selRow===r && selRowEnd===null)? null : r; selRowEnd=null; selCol=null; selColEnd=null; }
+      rangeSel=null; anchorCell=null; $("rangeMath").textContent="";
+      if(selRow!==null) activeCell=cellRef(selRowMin(),0);
+      renderGrid();
+    });
+  });
+  $("grid").querySelectorAll(".colHead").forEach(th=>{
+    th.addEventListener("mousedown", ()=>{
+      headerDrag={kind:"col", anchor:+th.dataset.c, end:+th.dataset.c, moved:false};
+    });
+    th.addEventListener("mouseenter", ()=>{
+      if(!headerDrag || headerDrag.kind!=="col") return;
+      headerDrag.end=+th.dataset.c; headerDrag.moved=true;
+      selCol=headerDrag.anchor; selColEnd=headerDrag.end; selRow=null; selRowEnd=null;
+      rangeSel=null; anchorCell=null; $("rangeMath").textContent="";
+      activeCell=cellRef(0,selColMin());
+      updateHeaderUI();
+    });
+    th.addEventListener("click", e=>{
+      const c=+th.dataset.c;
+      if(headerDrag && headerDrag.moved){ headerDrag=null; return; } // drag already set the range
+      headerDrag=null;
+      if(e.shiftKey && selCol!==null){ selColEnd=c; selRow=null; selRowEnd=null; }
+      else { selCol=(selCol===c && selColEnd===null)? null : c; selColEnd=null; selRow=null; selRowEnd=null; }
+      rangeSel=null; anchorCell=null; $("rangeMath").textContent="";
+      if(selCol!==null) activeCell=cellRef(0,selColMin());
+      renderGrid();
+    });
+  });
+  $("grid").querySelectorAll(".cell").forEach(inp=>{
+    inp.addEventListener("mousedown", e=>{
+      const r=+inp.dataset.r, c=+inp.dataset.c;
+      if(e.shiftKey && anchorCell){
+        rangeSel={r1:Math.min(anchorCell.r,r), r2:Math.max(anchorCell.r,r), c1:Math.min(anchorCell.c,c), c2:Math.max(anchorCell.c,c)};
+        dragging=false;
+        updateRangeUI();
+      } else {
+        anchorCell={r, c}; rangeSel=null; dragging=true; $("rangeMath").textContent="";
+        updateRangeUI();
+      }
+    });
+    inp.addEventListener("mouseenter", ()=>{
+      if(!dragging || !anchorCell) return; // click-and-drag extends the range live
+      const r=+inp.dataset.r, c=+inp.dataset.c;
+      rangeSel={r1:Math.min(anchorCell.r,r), r2:Math.max(anchorCell.r,r), c1:Math.min(anchorCell.c,c), c2:Math.max(anchorCell.c,c)};
+      updateRangeUI();
+    });
+    inp.addEventListener("focus", ()=>{
+      const r=+inp.dataset.r, c=+inp.dataset.c;
+      activeCell=cellRef(r,c);
+      inp.value=(sh.grid[r]&&sh.grid[r][c])||"";
+      pendingUndo=snapshot(); pendingCell={r, c, val:inp.value};
+      $("formula").value=inp.value;
+      $("cellRef").textContent=activeCell;
+    });
+    inp.addEventListener("input", ()=>{
+      const r=+inp.dataset.r, c=+inp.dataset.c;
+      ensure(sh, r, c); sh.grid[r][c]=inp.value;
+      if(cellRef(r,c)===activeCell) $("formula").value=inp.value; // keep the formula bar live, so its blur never writes back a stale value
+      saveDraft(); refreshDisplayedValues();
+    });
+    inp.addEventListener("blur", ()=>{
+      const r=+inp.dataset.r, c=+inp.dataset.c;
+      ensure(sh, r, c); sh.grid[r][c]=inp.value;
+      if(pendingCell && pendingCell.r===r && pendingCell.c===c && pendingCell.val!==inp.value) pushSnapshot(pendingUndo);
+      const grew = inp.value!=="" && c>=sheetCols(sh)-1;
+      if(grew){ sh.grid.forEach(row=>row.push("")); }
+      saveDraft();
+      if(grew){ renderGrid(); } else { refreshDisplayedValues(); }
+    });
+    inp.addEventListener("keydown", e=>{
+      // Enter / Up / Down move to the next cell (Left/Right keep editing text).
+      let dr=0;
+      if(e.key==="Enter" || e.key==="ArrowDown") dr=1;
+      else if(e.key==="ArrowUp") dr=-1;
+      else return;
+      e.preventDefault();
+      const r=+inp.dataset.r, c=+inp.dataset.c;
+      inp.blur();
+      const next=document.querySelector('#grid .cell[data-r="'+(r+dr)+'"][data-c="'+c+'"]');
+      if(next) next.focus();
+    });
+  });
+  $("cellRef").textContent=activeCell;
+  const active=parseRef(activeCell);
+  if(active) $("formula").value=(sh.grid[active.r]&&sh.grid[active.r][active.c])||"";
+  // Keep the sort/filter/column-math dropdowns in step with the grid.
+  const sc=$("sortCol"), fc=$("filterCol"), dc=$("colMathDest"), cc=$("chartCol");
+  [sc, fc, dc, cc].forEach(sel=>{
+    const keep=sel.value;
+    const want=cols+(sel===cc?1:0); // the chart dropdown also offers the Σ Totals row
+    if(sel.options.length!==want){
+      sel.innerHTML="";
+      for(let c=0;c<cols;c++){ const o=document.createElement("option"); o.value=colLetters(c); o.textContent=colLetters(c); sel.appendChild(o); }
+      if(sel===cc){ const o=document.createElement("option"); o.value="TOTALS"; o.textContent="Σ Totals"; sel.appendChild(o); }
+      if(keep) sel.value=keep;
+    }
+  });
+  showRangeMath();
+  updateChartTickColor();
+}
+function refreshDisplayedValues(){
+  // Sync what every cell SHOWS without rebuilding the grid, so the cell
+  // being tapped next is never destroyed mid-tap (the old blur handler
+  // rebuilt the whole grid, which on touch devices could eat the next tap).
+  // The focused cell is never touched, so typing is never clobbered.
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  document.querySelectorAll("#grid .cell").forEach(inp=>{
+    if(document.activeElement===inp) return;
+    const r=+inp.dataset.r, c=+inp.dataset.c;
+    const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+    inp.value=(typeof raw==="string" && raw.startsWith("=")) ? evalFormulaText(sh, raw).text : raw;
+    inp.style.color=(typeof raw==="string" && raw.startsWith("=")) ? "var(--formula-text)" : "var(--cell-text)";
+  });
+  if(totalsOn){
+    document.querySelectorAll("#grid .totalcell").forEach(inp=>{
+      const c=+inp.dataset.c;
+      let sum=0, any=false;
+      for(let r=0;r<sh.grid.length;r++){
+        if(hiddenRows.has(r)) continue;
+        const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+        if(!raw) continue;
+        const d=evalFormulaText(sh, raw);
+        if(d.err) continue;
+        if(isNumLike(d.text)){ const n=Number(d.text); sum+=n; any=true; }
+      }
+      inp.value=any? fmtNum(sum) : "";
+    });
+    /* Keep the Totals row glued to the last used visible row as data is
+       typed, without rebuilding the grid (a rebuild here could eat the
+       next tap on touch devices). Moving the row never touches the focused
+       cell — the Totals row holds only disabled inputs. */
+    const totalRow=document.querySelector("#grid tr.total");
+    if(totalRow){
+      let last=-1;
+      for(let r=0;r<sh.grid.length;r++){
+        if(hiddenRows.has(r)) continue;
+        if((sh.grid[r]||[]).some(v=>v)) last=r;
+      }
+      if(last<0){ totalRow.parentNode.appendChild(totalRow); }
+      else {
+        const head=document.querySelector('#grid .rowHead[data-r="'+last+'"]');
+        const anchor=head? head.closest("tr") : null;
+        if(anchor && anchor.nextSibling!==totalRow) anchor.parentNode.insertBefore(totalRow, anchor.nextSibling);
+      }
+    }
+  }
+  updateChartTickColor();
+}
+function setDoc(){
+  sheetIdx=Math.max(0,Math.min(sheetIdx,sheets.length-1)); activeCell="A1"; totalsOn=false; filterState=null; hiddenRows=new Set(); selRow=null; selCol=null; selRowEnd=null; selColEnd=null; headerDrag=null; rangeSel=null; anchorCell=null;
+  renderTabs(); renderGrid(); saveDraft();
+}
+function commitFormula(){
+  const ref=parseRef(($("cellRef").textContent||"A1").toUpperCase());
+  if(!ref) return;
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const old=(sh.grid[ref.r]&&sh.grid[ref.r][ref.c])||"";
+  if(old!==$("formula").value) pushUndo();
+  ensure(sh, ref.r, ref.c); sh.grid[ref.r][ref.c]=$("formula").value;
+  const grew = $("formula").value!=="" && ref.c>=sheetCols(sh)-1;
+  if(grew){ sh.grid.forEach(row=>row.push("")); }
+  saveDraft();
+  if(grew){ renderGrid(); } else { refreshDisplayedValues(); }
+}
+function sortBy(dir){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  pushUndo();
+  const col=colIndex($("sortCol").value||"A");
+  const header=$("sortHeader").checked;
+  const start=header?1:0;
+  const rows=[];
+  for(let r=start;r<sh.grid.length;r++) rows.push(sh.grid[r]);
+  const valAt=row=>{ const raw=(row||[])[col]||""; if(typeof raw==="string" && raw.startsWith("=")){ const d=evalFormulaText(sh, raw); return d.err? "" : d.text; } return raw; };
+  rows.sort((a,b)=>{
+    const va=valAt(a), vb=valAt(b);
+    if(va==="" && vb==="") return 0; if(va==="") return 1; if(vb==="") return -1;
+    const d=isNumLike(va)&&isNumLike(vb)? Number(va)-Number(vb) : String(va).toLowerCase()<String(vb).toLowerCase()? -1 : String(va).toLowerCase()>String(vb).toLowerCase()? 1 : 0;
+    return dir==="asc"? d : -d;
+  });
+  rows.forEach((row,i)=>{ sh.grid[start+i]=row; });
+  saveDraft(); renderGrid();
+  setStatus("Sorted by column "+$("sortCol").value+(header?" (first row kept as header)":"")+".");
+}
+/* Does one cell's display value pass the filter? mode: contains (the old
+   behavior), gt / lt (numeric when both sides are numbers, otherwise
+   case-insensitive text order), or eq (exact match, case-insensitive). */
+function filterMatch(disp, text, mode){
+  const d=String(disp), dl=d.toLowerCase();
+  if(d.trim()==="") return false; // an empty cell never matches a filter value
+  if(mode==="eq") return dl===text;
+  if(mode==="gt" || mode==="lt"){
+    const dn=Number(d), tn=Number(text);
+    if(text!=="" && !isNaN(dn) && !isNaN(tn)) return mode==="gt"? dn>tn : dn<tn;
+    return mode==="gt"? dl>text : dl<text;
+  }
+  return dl.includes(text);
+}
+function applyFilter(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  pushUndo();
+  const col=colIndex($("filterCol").value||"A");
+  const text=($("filterText").value||"").toLowerCase();
+  const mode=$("filterMode").value||"contains";
+  hiddenRows=new Set();
+  if(text){
+    const firstDataRow=$("sortHeader").checked?1:0;
+    for(let r=0;r<sh.grid.length;r++){
+      if(r<firstDataRow) continue;
+      const raw=(sh.grid[r]&&sh.grid[r][col])||"";
+      let disp=raw;
+      if(typeof raw==="string" && raw.startsWith("=")) disp=evalFormulaText(sh, raw).text;
+      if(!filterMatch(disp, text, mode)) hiddenRows.add(r);
+    }
+    filterState={col,text,mode};
+    const modeWord={contains:"containing",gt:"greater than",lt:"less than",eq:"exactly equal to"}[mode];
+    setStatus("Filter on ("+$("filterCol").value+" "+modeWord+" "+($("filterText").value||"")+"): "+hiddenRows.size+" row(s) hidden.");
+  } else { filterState=null; setStatus("Filter cleared."); }
+  renderGrid();
+}
+
+/* Shift cell references in a formula when a row or column is inserted:
+   every reference at or below the insertion point moves by one, so
+   formulas keep pointing at the same cells. Ranges shift endpoint by
+   endpoint (so a range grows when the insert lands inside it), $ markers
+   are kept as written, and text inside "..." string literals is untouched. */
+function shiftRefs(f, kind, idx){
+  if(typeof f!=="string" || !f.startsWith("=")) return f;
+  let out="", i=1;
+  while(i<f.length){
+    const ch=f[i];
+    if(ch==='"'){ let j=i+1; while(j<f.length && f[j]!=='"') j++; out+=f.slice(i, Math.min(j+1, f.length)); i=Math.min(j+1, f.length); continue; }
+    const prev=f[i-1];
+    const m=/^(\$?)([A-Z]+)(\$?)(\d+)/.exec(f.slice(i));
+    if(m && !/[A-Za-z0-9_.]/.test(prev)){
+      let col=colIndex(m[2]), row=+m[4]-1;
+      if(kind==="row" && row>=idx) row++;
+      if(kind==="col" && col>=idx) col++;
+      out+=m[1]+colLetters(col)+m[3]+(row+1); i+=m[0].length;
+    } else { out+=ch; i++; }
+  }
+  return "="+out;
+}
+/* Re-point references when rows/columns are deleted: refs after the deleted
+   block shift up/left by its size; refs inside it become #REF!, so the
+   formula visibly fails instead of silently pointing at the wrong data. */
+function shiftRefsDel(f, kind, start, count){
+  if(typeof f!=="string" || !f.startsWith("=")) return f;
+  const end=start+count-1;
+  let out="", i=1;
+  while(i<f.length){
+    const ch=f[i];
+    if(ch==='"'){ let j=i+1; while(j<f.length && f[j]!=='"') j++; out+=f.slice(i, Math.min(j+1, f.length)); i=Math.min(j+1, f.length); continue; }
+    const prev=f[i-1];
+    const m=/^(\$?)([A-Z]+)(\$?)(\d+)/.exec(f.slice(i));
+    if(m && !/[A-Za-z0-9_.]/.test(prev)){
+      let col=colIndex(m[2]), row=+m[4]-1;
+      if(kind==="row"){
+        if(row>=start && row<=end){ out+="#REF!"; i+=m[0].length; continue; }
+        if(row>end) row-=count;
+      }
+      if(kind==="col"){
+        if(col>=start && col<=end){ out+="#REF!"; i+=m[0].length; continue; }
+        if(col>end) col-=count;
+      }
+      out+=m[1]+colLetters(col)+m[3]+(row+1); i+=m[0].length;
+    } else { out+=ch; i++; }
+  }
+  return "="+out;
+}
+function shiftSelect(sel, kind, idx){
+  if(!sel || !sel.value || sel.value==="TOTALS") return; // the Σ Totals chart choice is not a column
+  const v=kind==="col"? colIndex(sel.value) : -1;
+  if(v>=idx) sel.value=colLetters(v+1);
+}
+function shiftSelectDel(sel, kind, start, count){
+  if(!sel || !sel.value || sel.value==="TOTALS") return; // the Σ Totals chart choice is not a column
+  const v=kind==="col"? colIndex(sel.value) : -1;
+  if(v<0) return;
+  const end=start+count-1;
+  if(v>=start && v<=end) sel.value="A";
+  else if(v>end) sel.value=colLetters(v-count);
+}
+function insertRowAbove(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const ref=parseRef(activeCell);
+  const r=selRow!==null? selRowMin() : (ref? ref.r : 0);
+  const prevCol=ref? ref.c : 0;
+  pushUndo();
+  sh.grid.splice(r, 0, new Array(Math.max(10, sheetCols(sh))).fill(""));
+  sh.grid.forEach(row=>row.forEach((v,ci)=>{ if(typeof v==="string" && v.startsWith("=")) row[ci]=shiftRefs(v,"row",r); }));
+  hiddenRows=new Set([...hiddenRows].map(hr=>hr>=r? hr+1 : hr));
+  shiftRange("row", r);
+  selRow=r; selRowEnd=null; selCol=null; selColEnd=null; activeCell=cellRef(r,prevCol);
+  saveDraft(); renderGrid(); focusCell(r,prevCol); setStatus("Inserted a blank row above row "+(r+1)+".");
+}
+function insertColBefore(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const ref=parseRef(activeCell);
+  const c=selCol!==null? selColMin() : (ref? ref.c : 0);
+  const prevRow=ref? ref.r : 0;
+  pushUndo();
+  sh.grid.forEach(row=>{ while(row.length<c) row.push(""); row.splice(c,0,""); });
+  sh.grid.forEach(row=>row.forEach((v,ci)=>{ if(typeof v==="string" && v.startsWith("=")) row[ci]=shiftRefs(v,"col",c); }));
+  if(filterState && filterState.col>=c) filterState.col++;
+  ["sortCol","filterCol","colMathDest","chartCol"].forEach(id=>shiftSelect($(id),"col",c));
+  shiftRange("col", c);
+  selCol=c; selColEnd=null; selRow=null; selRowEnd=null; activeCell=cellRef(prevRow,c);
+  saveDraft(); renderGrid(); focusCell(prevRow,c); setStatus("Inserted a blank column before column "+colLetters(c)+".");
+}
+/* Put the cursor in a cell after the grid rebuilds, so you can type
+   straight into a row or column you just inserted. */
+function focusCell(r,c){
+  const el=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+  if(el) el.focus();
+}
+/* Insert a blank row BELOW the cell you are on (below the whole selected
+   group when a group of rows is highlighted). Formulas shift the same way
+   insertRowAbove shifts them, so =SUM(A1:A2) still adds the same cells. */
+function insertRowBelow(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const ref=parseRef(activeCell);
+  const r=selRow!==null? selRowMax() : (ref? ref.r : 0);
+  const at=r+1;
+  const prevCol=ref? ref.c : 0;
+  pushUndo();
+  sh.grid.splice(at, 0, new Array(Math.max(10, sheetCols(sh))).fill(""));
+  sh.grid.forEach(row=>row.forEach((v,ci)=>{ if(typeof v==="string" && v.startsWith("=")) row[ci]=shiftRefs(v,"row",at); }));
+  hiddenRows=new Set([...hiddenRows].map(hr=>hr>=at? hr+1 : hr));
+  shiftRange("row", at);
+  selRow=at; selRowEnd=null; selCol=null; selColEnd=null; activeCell=cellRef(at,prevCol);
+  saveDraft(); renderGrid(); focusCell(at,prevCol); setStatus("Inserted a blank row below row "+(r+1)+".");
+}
+/* Insert a blank column to the RIGHT of the cell you are on (right of the
+   whole selected group when a group of columns is highlighted). */
+function insertColAfter(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const ref=parseRef(activeCell);
+  const c=selCol!==null? selColMax() : (ref? ref.c : 0);
+  const at=c+1;
+  const prevRow=ref? ref.r : 0;
+  pushUndo();
+  sh.grid.forEach(row=>{ while(row.length<at) row.push(""); row.splice(at,0,""); });
+  sh.grid.forEach(row=>row.forEach((v,ci)=>{ if(typeof v==="string" && v.startsWith("=")) row[ci]=shiftRefs(v,"col",at); }));
+  if(filterState && filterState.col>=at) filterState.col++;
+  ["sortCol","filterCol","colMathDest","chartCol"].forEach(id=>shiftSelect($(id),"col",at));
+  shiftRange("col", at);
+  selCol=at; selColEnd=null; selRow=null; selRowEnd=null; activeCell=cellRef(prevRow,at);
+  saveDraft(); renderGrid(); focusCell(prevRow,at); setStatus("Inserted a blank column to the right of column "+colLetters(c)+".");
+}
+/* Delete the row the cursor is on (the highlighted row when one is
+   selected). Asks first, never deletes the last row, and is undoable.
+   Formulas that pointed at the deleted row show #REF! instead of
+   silently pointing at the wrong cells. */
+function deleteRowAtCursor(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const ref=parseRef(activeCell);
+  const r=Math.min(selRow!==null? selRowMin() : (ref? ref.r : 0), sh.grid.length-1);
+  if(sh.grid.length<=1){ setStatus("Can't delete the last row."); return; }
+  if(!window.confirm("Delete row "+(r+1)+"? Its cells will be removed.")) return;
+  const prevCol=ref? ref.c : 0;
+  pushUndo();
+  sh.grid.splice(r, 1);
+  sh.grid.forEach(row=>row.forEach((v,ci)=>{ if(typeof v==="string" && v.startsWith("=")) row[ci]=shiftRefsDel(v,"row",r,1); }));
+  hiddenRows=new Set([...hiddenRows].map(hr=>hr<r? hr : hr>r? hr-1 : -1).filter(hr=>hr>=0));
+  selRow=null; selRowEnd=null; selCol=null; selColEnd=null; rangeSel=null; anchorCell=null; $("rangeMath").textContent="";
+  const nr=Math.min(r, sh.grid.length-1);
+  activeCell=cellRef(nr,prevCol);
+  saveDraft(); renderGrid(); focusCell(nr,prevCol); setStatus("Deleted row "+(r+1)+".");
+}
+/* Delete the column the cursor is on (the highlighted column when one is
+   selected). Same guards as deleteRowAtCursor: asks first, never deletes
+   the last column, undoable, #REF! for formulas that pointed at it. */
+function deleteColAtCursor(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const ref=parseRef(activeCell);
+  const c=Math.min(selCol!==null? selColMin() : (ref? ref.c : 0), Math.max(0, sheetCols(sh)-1));
+  if(sheetCols(sh)<=1){ setStatus("Can't delete the last column."); return; }
+  if(!window.confirm("Delete column "+colLetters(c)+"? Its cells will be removed.")) return;
+  const prevRow=ref? ref.r : 0;
+  pushUndo();
+  sh.grid.forEach(row=>{ if(c<row.length) row.splice(c, 1); });
+  sh.grid.forEach(row=>row.forEach((v,ci)=>{ if(typeof v==="string" && v.startsWith("=")) row[ci]=shiftRefsDel(v,"col",c,1); }));
+  if(filterState){
+    if(filterState.col===c){ filterState=null; $("filterText").value=""; hiddenRows=new Set(); }
+    else if(filterState.col>c) filterState.col--;
+  }
+  ["sortCol","filterCol","colMathDest","chartCol"].forEach(id=>shiftSelectDel($(id),"col",c,1));
+  selRow=null; selRowEnd=null; selCol=null; selColEnd=null; rangeSel=null; anchorCell=null; $("rangeMath").textContent="";
+  const nc=Math.min(c, Math.max(0, sheetCols(sh)-1));
+  activeCell=cellRef(prevRow,nc);
+  saveDraft(); renderGrid(); focusCell(prevRow,nc); setStatus("Deleted column "+colLetters(c)+".");
+}
+/* Right-click menu: the same six row/column actions, at the cell you
+   right-clicked. The menu sets the cursor to that cell first. */
+function showCtxMenu(x, y){
+  const m=$("ctxMenu"); if(!m) return;
+  const items=[
+    ["insRowAbove", "+ Insert row above"],
+    ["insRowBelow", "+ Insert row below"],
+    ["delRow", "Delete this row"],
+    ["insColLeft", "+ Insert column left"],
+    ["insColRight", "+ Insert column right"],
+    ["delCol", "Delete this column"]
+  ];
+  m.innerHTML=items.map(function(it){ return '<button type="button" data-ctx="'+it[0]+'">'+it[1]+'</button>'; }).join("");
+  m.hidden=false;
+  m.style.left=Math.max(4, Math.min(x, window.innerWidth-220))+"px";
+  m.style.top=Math.max(4, Math.min(y, window.innerHeight-240))+"px";
+}
+function hideCtxMenu(){ const m=$("ctxMenu"); if(m) m.hidden=true; }
+function ctxAction(a){
+  hideCtxMenu();
+  if(a==="insRowAbove") insertRowAbove();
+  else if(a==="insRowBelow") insertRowBelow();
+  else if(a==="delRow") deleteRowAtCursor();
+  else if(a==="insColLeft") insertColBefore();
+  else if(a==="insColRight") insertColAfter();
+  else if(a==="delCol") deleteColAtCursor();
+}
+
+/* ================= Starter templates =================
+   One tap adds a template as a new sheet (never overwrites the sheet on
+   screen). Amounts start blank; the Difference/Value/Total cells are live
+   formulas, so they fill in as numbers are typed. */
+const TEMPLATES={
+  budget:{ label:"Monthly budget", grid:[
+    ["Category","Budgeted","Actual","Difference"],
+    ["Housing","","",'=IF(AND(B2="",C2=""),"",B2-C2)'],
+    ["Utilities","","",'=IF(AND(B3="",C3=""),"",B3-C3)'],
+    ["Groceries","","",'=IF(AND(B4="",C4=""),"",B4-C4)'],
+    ["Transport","","",'=IF(AND(B5="",C5=""),"",B5-C5)'],
+    ["Insurance","","",'=IF(AND(B6="",C6=""),"",B6-C6)'],
+    ["Entertainment","","",'=IF(AND(B7="",C7=""),"",B7-C7)'],
+    ["Subscriptions","","",'=IF(AND(B8="",C8=""),"",B8-C8)'],
+    ["Savings","","",'=IF(AND(B9="",C9=""),"",B9-C9)'],
+    ["Total","=SUM(B2:B9)","=SUM(C2:C9)","=SUM(D2:D9)"]
+  ]},
+  expenses:{ label:"Expense tracker", grid:[
+    ["Date","Description","Category","Amount"],
+    ["2026-11-01","Groceries","Food","52.50"],
+    ["2026-11-02","Gas","Transport","38.00"],
+    ["2026-11-03","Coffee","Food","4.75"],
+    ["Total","","","=SUM(D2:D4)"]
+  ]},
+  inventory:{ label:"Inventory", grid:[
+    ["Item","SKU","Qty","Unit price","Value"],
+    ["","","",'','=IF(OR(C2="",D2=""),"",C2*D2)'],
+    ["","","",'','=IF(OR(C3="",D3=""),"",C3*D3)'],
+    ["","","",'','=IF(OR(C4="",D4=""),"",C4*D4)'],
+    ["","","",'','=IF(OR(C5="",D5=""),"",C5*D5)'],
+    ["","","",'','=IF(OR(C6="",D6=""),"",C6*D6)'],
+    ["","","",'','=IF(OR(C7="",D7=""),"",C7*D7)'],
+    ["Total","","","","=SUM(E2:E7)"]
+  ]}
+};
+function loadTemplate(){
+  const key=$("templateSel").value; if(!key || !TEMPLATES[key]) return;
+  const t=TEMPLATES[key];
+  let name=t.label, n=2;
+  while(sheets.some(sh=>sh.name===name)) name=t.label+" "+(n++);
+  pushUndo();
+  sheets.push({ name, grid:t.grid.map(row=>row.slice()) });
+  sheetIdx=sheets.length-1;
+  $("templateSel").value="";
+  renderTabs(); renderGrid(); saveDraft();
+  setStatus("Loaded the "+t.label+" template as a new sheet.");
+}
+
+/* ================= Delete / Copy / Paste =================
+   Delete removes the selected rows or columns (tap a header, Shift+click
+   or drag across headers for a group) and re-points formulas the way
+   insert does in reverse. Copy takes the selected cells — range first,
+   then a row/column selection, then the active cell — as raw values
+   (formulas as written) and stores them for Paste; the system clipboard
+   gets the same block as tab-separated text when the browser allows it,
+   so it also pastes into other apps. The stored block survives switching
+   workbooks, which is what makes copy-to-another-workbook work: Copy here,
+   open the other workbook, tap the target cell, Paste. */
+function selectedCellsBox(){
+  const sh=sheets[sheetIdx]; if(!sh) return null;
+  let r1,r2,c1,c2;
+  if(rangeSel){ ({r1,r2,c1,c2}=rangeSel); }
+  else if(selRow!==null){ r1=selRowMin(); r2=selRowMax(); c1=0; c2=sheetCols(sh)-1; }
+  else if(selCol!==null){ r1=0; r2=sh.grid.length-1; c1=selColMin(); c2=selColMax(); }
+  else { const ref=parseRef(activeCell); if(!ref) return null; r1=r2=ref.r; c1=c2=ref.c; }
+  const out=[];
+  for(let r=r1;r<=r2;r++){
+    if(hiddenRows.has(r)) continue; // hidden (filtered-out) rows are not copied
+    const row=[];
+    for(let c=c1;c<=c2;c++) row.push((sh.grid[r]&&sh.grid[r][c])||"");
+    while(row.length && row[row.length-1]==="") row.pop(); // trim trailing blanks
+    out.push(row);
+  }
+  while(out.length && out[out.length-1].every(v=>v==="")) out.pop(); // trim trailing blank rows
+  return out.length? out : null;
+}
+function deleteSelected(){
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  if(selRow!==null){
+    const start=selRowMin(), count=selRowMax()-start+1;
+    pushUndo();
+    sh.grid.splice(start, count);
+    sh.grid.forEach(row=>row.forEach((v,ci)=>{ if(typeof v==="string" && v.startsWith("=")) row[ci]=shiftRefsDel(v,"row",start,count); }));
+    hiddenRows=new Set([...hiddenRows].map(hr=>hr<start? hr : hr>start+count-1? hr-count : -1).filter(hr=>hr>=0));
+    selRow=null; selRowEnd=null; selCol=null; selColEnd=null; rangeSel=null; anchorCell=null; $("rangeMath").textContent="";
+    saveDraft(); renderGrid(); setStatus("Deleted "+count+" row"+(count===1?"":"s")+".");
+  } else if(selCol!==null){
+    const start=selColMin(), count=selColMax()-start+1;
+    pushUndo();
+    sh.grid.forEach(row=>{ row.splice(start, count); });
+    sh.grid.forEach(row=>row.forEach((v,ci)=>{ if(typeof v==="string" && v.startsWith("=")) row[ci]=shiftRefsDel(v,"col",start,count); }));
+    if(filterState){
+      if(filterState.col>=start && filterState.col<=start+count-1){ filterState=null; $("filterText").value=""; hiddenRows=new Set(); }
+      else if(filterState.col>start+count-1) filterState.col-=count;
+    }
+    ["sortCol","filterCol","colMathDest","chartCol"].forEach(id=>shiftSelectDel($(id),"col",start,count));
+    selRow=null; selRowEnd=null; selCol=null; selColEnd=null; rangeSel=null; anchorCell=null; $("rangeMath").textContent="";
+    saveDraft(); renderGrid(); setStatus("Deleted "+count+" column"+(count===1?"":"s")+".");
+  } else {
+    setStatus("Select a row or column first — tap a row number or column letter (Shift+click or drag across headers for a group).");
+  }
+}
+function copySelected(){
+  const box=selectedCellsBox();
+  if(!box){ setStatus("Nothing to copy — select some cells first."); return; }
+  const maxCols=Math.max(...box.map(row=>row.length));
+  const tsv=box.map(row=>row.join("\t")).join("\n");
+  try{ localStorage.setItem("ps-copied", JSON.stringify(box)); }catch(e){}
+  try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tsv).catch(()=>{}); }catch(e){}
+  setStatus("Copied "+box.length+" row"+(box.length===1?"":"s")+" × "+maxCols+" column"+(maxCols===1?"":"s")+" — open another workbook, tap the target cell, and tap Paste.");
+}
+function pasteCopied(){
+  let box=null;
+  try{ const s=localStorage.getItem("ps-copied"); if(s) box=JSON.parse(s); }catch(e){}
+  if(!box || !box.length){ setStatus("Nothing copied yet — select cells and tap Copy first."); return; }
+  const sh=sheets[sheetIdx]; if(!sh) return;
+  const ref=parseRef(activeCell); if(!ref) return;
+  pushUndo();
+  box.forEach((row,dr)=>{
+    row.forEach((v,dc)=>{
+      ensure(sh, ref.r+dr, ref.c+dc); sh.grid[ref.r+dr][ref.c+dc]=v;
+    });
+  });
+  const maxCols=Math.max(...box.map(row=>row.length));
+  saveDraft(); renderGrid();
+  setStatus("Pasted "+box.length+" row"+(box.length===1?"":"s")+" × "+maxCols+" column"+(maxCols===1?"":"s")+" at "+cellRef(ref.r,ref.c)+".");
+}
+
+/* ================= Line chart =================
+   Plots one column's numbers as a line chart (canvas, no dependencies).
+   Only visible rows are plotted, and the first row is treated as the
+   header when "First row is a header" is on. X labels come from the
+   first column when it holds text, otherwise row numbers. */
+function buildChartData(){
+  const sh=sheets[sheetIdx]; if(!sh) return null;
+  if($("chartCol").value==="TOTALS"){
+    /* Chart the Σ Totals row itself: one point per column that has a total.
+       Uses exactly the totals row's computation (all visible rows, no header
+       skip) so the chart always matches the line on screen. Labels come from
+       the header row when "First row is a header" is on, else column letters. */
+    const cols=Math.max(10, sheetCols(sh));
+    const headerOn=$("sortHeader").checked;
+    const labels=[], values=[];
+    for(let c=0;c<cols;c++){
+      let sum=0, any=false;
+      for(let r=0;r<sh.grid.length;r++){
+        if(hiddenRows.has(r)) continue;
+        const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+        if(!raw) continue;
+        const d=evalFormulaText(sh, raw);
+        if(d.err) continue;
+        if(isNumLike(d.text)){ sum+=Number(d.text); any=true; }
+      }
+      if(!any) continue;
+      values.push(sum);
+      let lab=colLetters(c);
+      if(headerOn && sh.grid[0]){
+        const h=sh.grid[0][c];
+        if(h!==undefined && h!==null && String(h)!=="") lab=String(typeof h==="string" && h.startsWith("=")? evalFormulaText(sh, h).text : h);
+      }
+      labels.push(lab);
+    }
+    return { totals:true, col:"Σ Totals", header:"", labels, values };
+  }
+  const c=colIndex($("chartCol").value||"A");
+  const firstDataRow=$("sortHeader").checked?1:0;
+  const labels=[], values=[];
+  for(let r=0;r<sh.grid.length;r++){
+    if(r<firstDataRow || hiddenRows.has(r)) continue;
+    const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+    if(raw==="") continue;
+    let disp=raw;
+    if(typeof raw==="string" && raw.startsWith("=")) disp=evalFormulaText(sh, raw).text;
+    if(!isNumLike(disp)) continue;
+    values.push(Number(disp));
+    let lab="";
+    if(c!==0){
+      const l0=(sh.grid[r]&&sh.grid[r][0])||"";
+      lab=String(typeof l0==="string" && l0.startsWith("=")? evalFormulaText(sh, l0).text : l0);
+    }
+    labels.push(lab!==""? lab : String(r+1));
+  }
+  const header=(firstDataRow===1 && sh.grid[0])? String(sh.grid[0][c]||"") : "";
+  return { col:colLetters(c), header, labels, values };
+}
+function drawChart(){
+  /* Charting the totals line also shows the line itself, so the numbers
+     on screen and the chart always agree. */
+  if($("chartCol").value==="TOTALS" && !totalsOn){ totalsOn=true; $("btnTotals").style.fontWeight="700"; renderGrid(); }
+  const data=buildChartData();
+  const view=$("chartView");
+  if(!data){ view.style.display="none"; lastChartData=null; lastChartType="line"; $("chartTitle").textContent=""; setStatus("No sheet to chart."); return; }
+  const type=$("chartType")? $("chartType").value : "line";
+  if(type==="pie"){
+    const pos=[]; data.values.forEach((v,i)=>{ if(v>0) pos.push({v:v, l:data.labels[i]}); });
+    const skipped=data.values.length-pos.length;
+    if(pos.length<2){ view.style.display="none"; lastChartData=null; lastChartType="pie"; $("chartTitle").textContent=""; setStatus("Pie chart needs at least 2 positive numbers"+(data.totals? " in the totals." : " in column "+data.col+".")); return; }
+    const pieData={values:pos.map(p=>p.v), labels:pos.map(p=>p.l), totals:data.totals, col:data.col, header:data.header};
+    $("chartTitle").textContent=data.totals? "Pie chart — Σ Totals" : "Pie chart — column "+data.col+(data.header? " ("+data.header+")" : "");
+    $("chartNote").textContent=pos.length+" slices plotted (visible rows only). "+(skipped? skipped+" zero or negative value"+(skipped===1?"":"s")+" skipped — a pie needs positive values. " : "")+"Crosshatched sections tell the slices apart in black and white too.";
+    view.style.display="block";
+    lastChartData=pieData; lastChartType="pie";
+    const cv=$("chartCanvas"); const ctx=cv.getContext&&cv.getContext("2d"); if(!ctx) return;
+    const labCol=(getComputedStyle(document.body).getPropertyValue("--label-text")||"").trim()||"#475569";
+    paintPie(ctx, pieData, {lab:labCol, palette:PIE_SCREEN, hatch:"rgba(0,0,0,0.35)", outline:"#ffffff", bg:null});
+    return;
+  }
+  if(data.values.length<2){ view.style.display="none"; lastChartData=null; lastChartType="line"; $("chartTitle").textContent=""; setStatus(data.totals? "Need at least 2 totals to draw a line chart." : "Need at least 2 numbers in column "+data.col+" to draw a line chart."); return; }
+  $("chartTitle").textContent=data.totals? "Line chart — Σ Totals" : "Line chart — column "+data.col+(data.header? " ("+data.header+")" : "");
+  $("chartNote").textContent=data.values.length+(data.totals? " totals plotted (visible rows only). " : " points plotted (visible rows only). ")+"Click Show chart again after editing to refresh.";
+  view.style.display="block";
+  lastChartData=data; lastChartType="line";
+  const cv=$("chartCanvas"); const ctx=cv.getContext&&cv.getContext("2d"); if(!ctx) return;
+  const cs=getComputedStyle(document.body);
+  const gridCol=(cs.getPropertyValue("--border")||"").trim()||"#e2e8f0";
+  const labCol=(cs.getPropertyValue("--label-text")||"").trim()||"#475569";
+  let accent="#0f766e"; try{ accent=(getComputedStyle(document.body).getPropertyValue("--accent")||"").trim()||accent; }catch(e){}
+  paintChart(ctx, data, {lab:labCol, grid:gridCol, accent:accent, bg:null});
+}
+/* The on-screen chart's data from the last successful Show chart. The
+   report no longer uses this — it builds its chart fresh each time. */
+let lastChartData=null;
+let lastChartType="line";
+/* Draws the chart onto any canvas context. On screen the colors follow the
+   color scheme; the report passes print colors instead (dark labels on
+   white) because scheme grays wash out on paper. Point values are labeled
+   too, skipping every 2nd or 3rd point when they crowd together. */
+function paintChart(ctx, data, o){
+  const W=900, H=360, pl=56, pr=16, pt=16, pb=44, iw=W-pl-pr, ih=H-pt-pb;
+  let mn=Math.min(...data.values), mx=Math.max(...data.values);
+  if(mn===mx){ mn-=1; mx+=1; }
+  const X=i=>pl+(data.values.length===1? iw/2 : iw*i/(data.values.length-1));
+  const Y=v=>pt+ih-(v-mn)/(mx-mn)*ih;
+  ctx.clearRect(0,0,W,H);
+  if(o.bg){ ctx.fillStyle=o.bg; ctx.fillRect(0,0,W,H); }
+  ctx.strokeStyle=o.grid; ctx.fillStyle=o.lab; ctx.font="12px sans-serif"; ctx.lineWidth=1;
+  for(let t=0;t<=4;t++){ const v=mn+(mx-mn)*t/4, y=Y(v); ctx.beginPath(); ctx.moveTo(pl,y); ctx.lineTo(W-pr,y); ctx.stroke(); ctx.fillText(fmtNum(v), 4, y+4); }
+  ctx.strokeStyle=o.lab; ctx.beginPath(); ctx.moveTo(pl,pt); ctx.lineTo(pl,pt+ih); ctx.lineTo(W-pr,pt+ih); ctx.stroke();
+  ctx.strokeStyle=o.accent; ctx.lineWidth=2.5; ctx.beginPath();
+  data.values.forEach((v,i)=>{ const x=X(i), y=Y(v); if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); });
+  ctx.stroke();
+  ctx.fillStyle=o.accent; data.values.forEach((v,i)=>{ ctx.beginPath(); ctx.arc(X(i),Y(v),4,0,Math.PI*2); ctx.fill(); });
+  const step=Math.max(1, Math.ceil(data.labels.length/12));
+  ctx.fillStyle=o.lab; ctx.textAlign="center";
+  data.labels.forEach((l,i)=>{ if(i%step) return; ctx.fillText(String(l).slice(0,12), X(i), pt+ih+20); });
+  const spacing=data.values.length>1? iw/(data.values.length-1) : iw;
+  const vstep=spacing>=48? 1 : spacing>=24? 2 : 3;
+  ctx.fillStyle=o.lab; ctx.font="11px sans-serif"; ctx.textAlign="center";
+  data.values.forEach((v,i)=>{ if(i%vstep) return; const x=X(i), y=Y(v);
+    ctx.fillText(fmtNum(v), Math.max(24, Math.min(W-24, x)), y<28? y+16 : y-10); });
+  ctx.textAlign="left";
+}
+/* Renders the currently shown chart as a PNG for the report, with dark
+   labels on white so the numbers print clearly in any color scheme. Falls
+   back to the on-screen chart image if the offscreen render is unavailable. */
+/* The report's chart, built fresh from the current sheet and the current
+   chart settings every time. The old version rendered the last chart drawn
+   on screen, so it went stale when numbers changed, showed the previous
+   sheet's chart after a switch, and vanished whenever Show chart had most
+   recently failed — all while the tick stayed checked. Checked now means
+   the chart is in the report whenever the current sheet can chart. */
+function getReportChart(){
+  try{
+    const data=buildChartData(); if(!data) return null;
+    const type=$("chartType")? $("chartType").value : "line";
+    let chartData, title;
+    if(type==="pie"){
+      const pos=[]; data.values.forEach((v,i)=>{ if(v>0) pos.push({v:v, l:data.labels[i]}); });
+      if(pos.length<2) return null;
+      chartData={values:pos.map(p=>p.v), labels:pos.map(p=>p.l), totals:data.totals, col:data.col, header:data.header};
+      title=data.totals? "Pie chart — Σ Totals" : "Pie chart — column "+data.col+(data.header? " ("+data.header+")" : "");
+    } else {
+      if(data.values.length<2) return null;
+      chartData=data;
+      title=data.totals? "Line chart — Σ Totals" : "Line chart — column "+data.col+(data.header? " ("+data.header+")" : "");
+    }
+    const cv=document.createElement("canvas"); cv.width=900; cv.height=360;
+    const ctx=cv.getContext&&cv.getContext("2d"); if(!ctx) return null;
+    if(type==="pie") paintPie(ctx, chartData, {lab:"#1a1a1a", palette:PIE_PRINT, hatch:"#1a1a1a", outline:"#1a1a1a", bg:"#ffffff"});
+    else paintChart(ctx, chartData, {lab:"#1a1a1a", grid:"#94a3b8", accent:"#0f766e", bg:"#ffffff"});
+    return { url:cv.toDataURL("image/png"), title };
+  }catch(e){ return null; }
+}
+/* Will the chart print in the report? Same gates as getReportChart, but
+   data-only (no canvas render) so it can run on every keystroke: the box
+   must be ticked, and the chosen column must hold enough numbers — at
+   least 2 values for a line chart, at least 2 positive numbers for pie. */
+function chartWillPrint(){
+  const box=$("chkChartInReport"); if(!box || !box.checked) return false;
+  const data=buildChartData(); if(!data) return false;
+  const type=$("chartType")? $("chartType").value : "line";
+  if(type==="pie"){
+    let pos=0; data.values.forEach(v=>{ if(v>0) pos++; });
+    return pos>=2;
+  }
+  return data.values.length>=2;
+}
+/* Paint the tick green/red to match: green = the chart will print, red =
+   it will not. Runs after every edit, sheet change, and setting change. */
+function updateChartTickColor(){
+  const tick=document.querySelector(".menubar-tick"); const box=$("chkChartInReport");
+  if(!tick || !box) return;
+  const ready=chartWillPrint();
+  tick.classList.toggle("chart-ready", ready);
+  tick.classList.toggle("chart-not-ready", !ready);
+  tick.title=ready? "Chart will print in the report."
+    : (!box.checked? "Chart will NOT print in the report — the box is unticked."
+    : "Chart will NOT print — not enough numbers in the chosen column to chart.");
+}
+/* Pie slice colors for screen and for print (light tints, so the dark
+   hatching carries the sections in black and white too). */
+const PIE_SCREEN=["#0f766e","#0284c7","#d97706","#dc2626","#65a30d","#7c3aed","#db2777","#0891b2","#ea580c","#16a34a"];
+const PIE_PRINT=["#ccfbf1","#e0f2fe","#fef3c7","#fee2e2","#ecfccb","#ede9fe","#fce7f3","#cffafe","#ffedd5","#dcfce7"];
+const HATCH_TYPES=["diagR","diagL","cross","horiz","vert","dots","diagWide","grid"];
+/* One 12×12 hatch tile. Lines run corner-to-corner so they join up when
+   the tile repeats. Returns null when no canvas context exists. */
+function makeHatch(type, color){
+  const c=document.createElement("canvas"); c.width=12; c.height=12;
+  const g=c.getContext&&c.getContext("2d"); if(!g) return null;
+  g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.5;
+  const line=(x1,y1,x2,y2)=>{ g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); };
+  const dot=(x,y)=>{ g.beginPath(); g.arc(x,y,1.6,0,Math.PI*2); g.fill(); };
+  if(type==="diagR") line(0,12,12,0);
+  else if(type==="diagL") line(0,0,12,12);
+  else if(type==="cross"){ line(0,12,12,0); line(0,0,12,12); }
+  else if(type==="horiz") line(0,6,12,6);
+  else if(type==="vert") line(6,0,6,12);
+  else if(type==="dots"){ dot(3,3); dot(9,9); }
+  else if(type==="diagWide"){ g.lineWidth=3; line(0,12,12,0); }
+  else if(type==="grid"){ line(0,6,12,6); line(6,0,6,12); }
+  return c;
+}
+/* Draws a pie chart: one crosshatched slice per value, with a legend giving
+   each slice's label, value and percentage. Colors come from o.palette,
+   hatching from o.hatch, text and outlines from o.lab/o.outline. */
+function paintPie(ctx, data, o){
+  const W=900, H=360, cx=190, cy=180, r=150;
+  const total=data.values.reduce((s,v)=>s+v,0); if(!(total>0)) return;
+  ctx.clearRect(0,0,W,H);
+  if(o.bg){ ctx.fillStyle=o.bg; ctx.fillRect(0,0,W,H); }
+  let a0=-Math.PI/2;
+  const n=data.values.length;
+  const twoCol=n>14, perCol=twoCol? Math.ceil(n/2) : n;
+  const rowH=Math.min(24, (H-40)/perCol);
+  ctx.font=(rowH>=20? "13px" : "11px")+" sans-serif";
+  data.values.forEach((v,i)=>{
+    const a1=a0+(v/total)*Math.PI*2;
+    const fill=o.palette[i%o.palette.length];
+    const tile=makeHatch(HATCH_TYPES[i%HATCH_TYPES.length], o.hatch);
+    const pat=(tile && ctx.createPattern)? ctx.createPattern(tile,"repeat") : null;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,a0,a1); ctx.closePath();
+    ctx.fillStyle=fill; ctx.fill();
+    if(pat){ ctx.save(); ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,a0,a1); ctx.closePath(); ctx.clip(); ctx.fillStyle=pat; ctx.fillRect(cx-r,cy-r,2*r,2*r); ctx.restore(); }
+    ctx.strokeStyle=o.outline; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,a0,a1); ctx.closePath(); ctx.stroke();
+    const pct=String(Math.round(v/total*1000)/10);
+    const lx=twoCol? (i<perCol? 400 : 650) : 400, ly=30+(i%perCol)*rowH;
+    ctx.fillStyle=fill; ctx.fillRect(lx, ly-12, 16, 16);
+    if(pat){ ctx.fillStyle=pat; ctx.fillRect(lx, ly-12, 16, 16); }
+    ctx.strokeStyle=o.lab; ctx.lineWidth=1; ctx.strokeRect(lx, ly-12, 16, 16);
+    ctx.fillStyle=o.lab; ctx.textAlign="left";
+    ctx.fillText(String(data.labels[i]==null? "Slice "+(i+1) : data.labels[i]).slice(0,20)+" — "+fmtNum(v)+" ("+pct+"%)", lx+24, ly);
+    a0=a1;
+  });
+  ctx.textAlign="left";
+}
+
+/* ================= CSV ================= */
+function parseCSV(text){
+  text=String(text||"").replace(/^\uFEFF/,"");
+  const rows=[]; let row=[], cur="", q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; }
+      else cur+=ch;
+    } else if(ch==='"' && cur===""){ q=true; }
+    else if(ch===","){ row.push(cur); cur=""; }
+    else if(ch==="\n"){ row.push(cur); rows.push(row); row=[]; cur=""; }
+    else if(ch!=="\r"){ cur+=ch; }
+  }
+  if(q) throw new Error("The CSV file has an unmatched quotation mark.");
+  if(cur!=="" || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>!(r.length===1 && r[0]===""));
+}
+function toCSV(sh, visibleOnly){
+  const rows=visibleOnly? sh.grid.filter((row,r)=>!hiddenRows.has(r)) : sh.grid;
+  return rows.map(row=>row.map(v=>{
+    const s2=String(v==null?"":v);
+    return /[",\n]/.test(s2)? '"'+s2.replace(/"/g,'""')+'"' : s2;
+  }).join(",")).join("\n");
+}
+function fileStamp(d){
+  d=d||new Date();
+  const p=n=>String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());
+}
+function downloadBlob(blob, name){
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download=String(name||"download").replace(/[\\/:*?"<>|]/g,"_");
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+}
+
+/* ================= Storage: IndexedDB with localStorage fallback ================= */
+const DB_NAME="simple-spreadsheet", STORE="workbooks";
+let idbOK=null;
+function idb(){
+  return new Promise((res, rej)=>{
+    if(!("indexedDB" in window)) return rej(new Error("no indexedDB"));
+    const req=indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded=()=>{ if(!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); };
+    req.onsuccess=()=>res(req.result);
+    req.onerror=()=>rej(req.error);
+  });
+}
+async function storeGetAll(){
+  try{
+    const db=await idb(); idbOK=true;
+    return await new Promise((res, rej)=>{
+      const tx=db.transaction(STORE,"readonly"); const req=tx.objectStore(STORE).getAll();
+      req.onsuccess=()=>res(req.result||[]); req.onerror=()=>rej(req.error);
+    });
+  }catch(e){
+    idbOK=false;
+    try{ const raw=localStorage.getItem("ss-workbooks"); return raw? JSON.parse(raw) : []; }catch(_){ return []; }
+  }
+}
+async function storePut(wb){
+  try{
+    const db=await idb(); idbOK=true;
+    await new Promise((res, rej)=>{ const tx=db.transaction(STORE,"readwrite"); tx.objectStore(STORE).put(wb, wb.name); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); });
+  }catch(e){
+    idbOK=false;
+    const all=await storeGetAll(); const i=all.findIndex(w=>w.name===wb.name);
+    if(i>=0) all[i]=wb; else all.push(wb);
+    try{ localStorage.setItem("ss-workbooks", JSON.stringify(all)); }catch(_){}
+  }
+}
+async function storeDelete(name){
+  try{
+    const db=await idb();
+    await new Promise((res, rej)=>{ const tx=db.transaction(STORE,"readwrite"); tx.objectStore(STORE).delete(name); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); });
+  }catch(e){
+    const all=(await storeGetAll()).filter(w=>w.name!==name);
+    try{ localStorage.setItem("ss-workbooks", JSON.stringify(all)); }catch(_){}
+  }
+}
+async function refreshOpenList(){
+  const sel=$("selOpen"); const keep=sel.value;
+  const all=await storeGetAll();
+  sel.innerHTML='<option value="">Open saved…</option>';
+  all.forEach(w=>{ const o=document.createElement("option"); o.value=w.name; o.textContent=w.name+" ("+new Date(w.savedAt).toLocaleDateString()+")"; sel.appendChild(o); });
+  if(keep) sel.value=keep;
+  if(idbOK===false) setStatus("Note: IndexedDB is not available here, so workbooks are kept in local storage instead.");
+}
+let draftTimer=null;
+function saveDraft(){
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{
+    const wb={ name:"__draft__", sheets, idx:sheetIdx, savedAt:Date.now() };
+    storePut(wb).catch(()=>{});
+  }, 500);
+}
+function flushDraft(){
+  // Write the draft out right now instead of waiting for the 500 ms
+  // debounce — so the latest values are put back into storage even if
+  // the app is closed or hidden mid-typing. Leaving a cell already
+  // puts its value straight into the sheet; this covers closing the app.
+  clearTimeout(draftTimer); draftTimer=null;
+  const wb={ name:"__draft__", sheets, idx:sheetIdx, savedAt:Date.now() };
+  storePut(wb).catch(()=>{});
+}
+window.addEventListener("pagehide", flushDraft);
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) flushDraft(); });
+
+/* Workbook files: the whole workbook (all sheets, formulas kept) as one
+   JSON file, in exactly the shape the device store uses, so a file saved
+   here opens again unchanged. */
+function workbookToJSON(){
+  const name=($("wbName").value||"").trim()||"My Workbook";
+  return JSON.stringify({ name, sheets, idx:sheetIdx, savedAt:Date.now() }, null, 2);
+}
+function importWorkbookJSON(text){
+  let wb;
+  try{ wb=JSON.parse(text); }catch(_){ setStatus("That file is not a Personal Spreadsheet workbook."); return false; }
+  const ok=wb && typeof wb==="object" && Array.isArray(wb.sheets) && wb.sheets.length>=1 && wb.sheets.length<=20 &&
+    wb.sheets.every(sh=>sh && typeof sh.name==="string" && Array.isArray(sh.grid) && sh.grid.length<=5000 &&
+      sh.grid.every(row=>Array.isArray(row) && row.length<=702));
+  if(!ok){ setStatus("That file is not a Personal Spreadsheet workbook, or it is too large."); return false; }
+  pushUndo();
+  sheets=wb.sheets.map(sh=>({ name:sh.name, grid:sh.grid.map(row=>row.map(c=>(c===null||c===undefined)?"":String(c))) }));
+  sheetIdx=Math.min(Math.max(0,Number(wb.idx)||0), sheets.length-1);
+  $("wbName").value=(typeof wb.name==="string" && wb.name.trim()) ? wb.name : "My Workbook";
+  setDoc(); saveDraft();
+  setStatus("Loaded “"+$("wbName").value+"” from file. Press Save to keep it in your saved workbooks.");
+  return true;
+}
+
+/* ================= Init ================= */
+function init(){
+  sheets=[{ name:"Sheet1", grid:newGrid(50,10) }];
+  const savedDraft=async ()=>{
+    try{
+      const all=await storeGetAll();
+      const d=all.find(w=>w.name==="__draft__");
+      if(d && d.sheets && d.sheets.length){ sheets=d.sheets; sheetIdx=Math.min(d.idx||0, sheets.length-1); }
+    }catch(_){}
+    setDoc(); refreshOpenList();
+  };
+  $("btnSave").onclick=async ()=>{
+    const name=($("wbName").value||"").trim()||"My Workbook";
+    $("wbName").value=name;
+    await storePut({ name, sheets, idx:sheetIdx, savedAt:Date.now() });
+    await refreshOpenList();
+    setStatus("Saved “"+name+"”.");
+  };
+  $("selOpen").onchange=async ()=>{
+    const name=$("selOpen").value; if(!name) return;
+    const all=await storeGetAll(); const wb=all.find(w=>w.name===name);
+    if(!wb){ setStatus("Could not open that workbook."); return; }
+    if(!Array.isArray(wb.sheets) || !wb.sheets.length || !wb.sheets.every(sh=>sh && Array.isArray(sh.grid))){ setStatus("This saved workbook is damaged or uses an unsupported format."); return; }
+    sheets=wb.sheets; sheetIdx=Math.min(Math.max(0,Number(wb.idx)||0), sheets.length-1);
+    $("wbName").value=wb.name; setDoc();
+    setStatus("Opened “"+name+"”.");
+  };
+  $("btnDelete").onclick=async ()=>{
+    const name=($("wbName").value||"").trim(); if(!name) return;
+    await storeDelete(name); await refreshOpenList();
+    setStatus("Deleted saved copy of “"+name+"” (the grid on screen is untouched).");
+  };
+  $("btnNew").onclick=()=>{
+    sheets=[{ name:"Sheet1", grid:newGrid(50,10) }];
+    sheetIdx=0; $("wbName").value="My Workbook"; setDoc(); setStatus("New workbook.");
+  };
+  $("btnSaveFolder").onclick=async ()=>{
+    const json=workbookToJSON();
+    const safe=(($("wbName").value||"").trim()||"My Workbook").replace(/[\\/:*?"<>|]+/g," ").trim()||"My Workbook";
+    const filename=safe+".json";
+    if(window.showSaveFilePicker){
+      try{
+        const handle=await window.showSaveFilePicker({ suggestedName:filename, types:[{ description:"Personal Spreadsheet workbook", accept:{ "application/json":[".json"] } }] });
+        const w=await handle.createWritable(); await w.write(json); await w.close();
+        setStatus("Saved “"+safe+"” to your folder.");
+        return;
+      }catch(e){ if(e && e.name==="AbortError"){ setStatus("Save cancelled."); return; } }
+    }
+    const blob=new Blob([json], { type:"application/json" });
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+    setStatus("Downloaded “"+filename+"” — move it to your folder if you like.");
+  };
+  $("btnLoadFolder").onclick=async ()=>{
+    if(window.showOpenFilePicker){
+      try{
+        const handles=await window.showOpenFilePicker({ multiple:false, types:[{ description:"Personal Spreadsheet workbook", accept:{ "application/json":[".json"] } }] });
+        const file=await handles[0].getFile(); const text=await file.text();
+        importWorkbookJSON(text); return;
+      }catch(e){ if(e && e.name==="AbortError"){ setStatus("Open cancelled."); return; } }
+    }
+    $("fileFolderInput").click();
+  };
+  $("fileFolderInput").onchange=async ()=>{
+    const f=$("fileFolderInput").files && $("fileFolderInput").files[0];
+    $("fileFolderInput").value="";
+    if(!f) return;
+    importWorkbookJSON(await f.text());
+  };
+  $("btnRow").onclick=()=>{ const sh=sheets[sheetIdx]; if(!sh) return; pushUndo(); sh.grid.push(new Array(Math.max(10, sheetCols(sh))).fill("")); saveDraft(); renderGrid(); };
+  $("btnCol").onclick=()=>{ const sh=sheets[sheetIdx]; if(!sh) return; pushUndo(); sh.grid.forEach(row=>row.push("")); saveDraft(); renderGrid(); };
+  $("btnInsertRow").onclick=insertRowAbove;
+  $("btnInsertCol").onclick=insertColBefore;
+  /* Row/column buttons under the formula bar: the same six actions as the
+     right-click menu, acting on the cell you are on. */
+  $("btnInsRowAbove").onclick=insertRowAbove;
+  $("btnInsRowBelow").onclick=insertRowBelow;
+  $("btnDelRow").onclick=deleteRowAtCursor;
+  $("btnInsColLeft").onclick=insertColBefore;
+  $("btnInsColRight").onclick=insertColAfter;
+  $("btnDelCol").onclick=deleteColAtCursor;
+  /* Right-click a cell for the same six choices. */
+  $("grid").addEventListener("contextmenu", e=>{
+    const inp=e.target && e.target.closest? e.target.closest(".cell") : null;
+    if(!inp){ hideCtxMenu(); return; }
+    e.preventDefault();
+    const r=+inp.dataset.r, c=+inp.dataset.c;
+    selRow=null; selCol=null; selRowEnd=null; selColEnd=null; rangeSel=null; anchorCell={r:r, c:c};
+    activeCell=cellRef(r,c); $("cellRef").textContent=activeCell;
+    showCtxMenu(e.clientX, e.clientY);
+  });
+  $("ctxMenu").addEventListener("click", e=>{
+    const b=e.target && e.target.closest? e.target.closest("[data-ctx]") : null;
+    if(!b) return;
+    ctxAction(b.dataset.ctx);
+  });
+  document.addEventListener("click", e=>{ if(e.target && e.target.closest && e.target.closest("#ctxMenu")) return; hideCtxMenu(); });
+  $("btnSheet").onclick=()=>{ pushUndo(); sheets.push({ name:"Sheet"+(sheets.length+1), grid:newGrid(50,10) }); sheetIdx=sheets.length-1; renderTabs(); renderGrid(); saveDraft(); };
+  $("btnDeleteSheet").onclick=()=>deleteSheetAt(sheetIdx);
+  $("btnHelp").onclick=()=>{ $("helpView").style.display="block"; };
+  $("btnHelpClose").onclick=()=>{ $("helpView").style.display="none"; };
+  $("btnTotals").onclick=()=>{ totalsOn=!totalsOn; $("btnTotals").style.fontWeight=totalsOn?"700":""; renderGrid(); };
+  $("btnUndo").onclick=undo;
+  $("btnDeleteSel").onclick=deleteSelected;
+  $("btnCopy").onclick=copySelected;
+  $("btnPaste").onclick=pasteCopied;
+  /* Go to: jump to a cell (Z40), a row number (40, same column), or a column
+     letter (Z, same row). The grid grows to reach the cell, the same way
+     typing in the formula bar grows it. */
+  function goToCell(){
+    const raw=($("gotoInput").value||"").trim().toUpperCase().replace(/\s+/g,"");
+    const cur=parseRef(activeCell)||{r:0,c:0};
+    let r, c;
+    const cell=parseRef(raw);
+    if(cell){ r=cell.r; c=cell.c; }
+    else if(/^\d+$/.test(raw)){ r=+raw-1; c=cur.c; }
+    else if(/^[A-Z]+$/.test(raw)){ c=colIndex(raw); r=cur.r; }
+    else { setStatus("Go to: type a cell like Z40, a row number like 40, or a column letter like Z."); return; }
+    if(r<0 || c<0 || r>4999 || c>701){ setStatus("Go to: that cell is out of range (rows 1–5000, columns A–ZZ)."); return; }
+    const sh=sheets[sheetIdx];
+    if(hiddenRows.has(r)){ setStatus("Go to: row "+(r+1)+" is hidden by the current filter — clear the filter to jump there."); return; }
+    ensure(sh, r, c);
+    selRow=null; selCol=null; selRowEnd=null; selColEnd=null; headerDrag=null; rangeSel=null; anchorCell=null;
+    activeCell=cellRef(r,c);
+    renderGrid();
+    const el=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+    if(el){ el.focus(); if(el.scrollIntoView) try{ el.scrollIntoView({block:"nearest", inline:"nearest"}); }catch(e){} }
+    $("gotoInput").value=activeCell;
+  }
+  $("btnGoto").onclick=goToCell;
+  $("gotoInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); goToCell(); } });
+  /* Menu tabs: press a tab and its options appear in the toolbar row below it.
+     Press the open tab again to fold the toolbar away and give the grid more room. */
+  const menuTabs=[...document.querySelectorAll("[data-menutab]")];
+  const menuPanels=[...document.querySelectorAll("[data-menupanel]")];
+  const closeMenus=()=>{
+    menuTabs.forEach(t=>{ t.classList.remove("on"); t.setAttribute("aria-expanded","false"); });
+    menuPanels.forEach(pn=>pn.classList.remove("on"));
+  };
+  menuTabs.forEach(t=>{
+    t.onclick=()=>{
+      const was=t.classList.contains("on");
+      closeMenus();
+      if(!was){
+        t.classList.add("on"); t.setAttribute("aria-expanded","true");
+        menuPanels.forEach(pn=>pn.classList.toggle("on", pn.dataset.menupanel===t.dataset.menutab));
+      }
+    };
+  });
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeMenus(); hideCtxMenu(); } });
+  document.addEventListener("mouseup", ()=>{ dragging=false; if(headerDrag && !headerDrag.moved) headerDrag=null; });
+  document.addEventListener("keydown", e=>{
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z"){
+      const t=e.target;
+      if(t && (t.tagName==="INPUT" || t.tagName==="TEXTAREA" || t.tagName==="SELECT")) return; // typing undo stays native
+      e.preventDefault(); undo();
+    }
+  });
+  $("btnTemplate").onclick=loadTemplate;
+  $("colMathApply").onclick=()=>{
+    const sh=sheets[sheetIdx]; if(!sh) return;
+    const note=$("colMathNote");
+    const expr=(($("colMathExpr").value||"").replace(/\s+/g, "")).toUpperCase();
+    const destL=(($("colMathDest").value||"").toUpperCase());
+    if(!expr || !/^[A-Z]+$/.test(destL)){ note.textContent="Type an expression with column letters and pick a destination column."; return; }
+    if(!/^[A-Z0-9\.\+\-\*\/\^\(\)]+$/.test(expr) || /[A-Z]+\(/.test(expr)){ note.textContent="Only column letters, numbers and + − * / ^ ( ) are allowed — no functions."; return; }
+    const srcCols=[...new Set([...expr.matchAll(/[A-Z]+/g)].map(m=>m[0]))];
+    if(!srcCols.length){ note.textContent="The expression needs at least one column letter."; return; }
+    const destC=colIndex(destL);
+    if(destC<0 || destC>16383){ note("Destination column is outside the supported range."); return; }
+    let maxRow=-1;
+    for(let r=0;r<sh.grid.length;r++) for(const L of srcCols){ const cc=colIndex(L); if(((sh.grid[r]||[])[cc]||"")!=="") maxRow=r; }
+    if(maxRow<0){ note.textContent="No data in the source columns yet."; return; }
+    pushUndo();
+    let filled=0;
+    for(let r=0;r<=maxRow;r++){
+      let any=false;
+      for(const L of srcCols){ const cc=colIndex(L); if(((sh.grid[r]||[])[cc]||"")!=="") any=true; }
+      if(!any) continue;
+      ensure(sh, r, destC); sh.grid[r][destC]="="+expr.replace(/[A-Z]+/g, L=>L+(r+1)); filled++;
+    }
+    saveDraft(); renderGrid();
+    note.textContent="Filled "+filled+" row"+(filled===1?"":"s")+" of column "+destL+" with "+expr+". Each cell holds a live formula, so it updates if a source cell changes.";
+  };
+  $("btnSortAsc").onclick=()=>sortBy("asc");
+  $("btnSortDesc").onclick=()=>sortBy("desc");
+  $("btnFilter").onclick=applyFilter;
+  $("btnClearFilter").onclick=()=>{ pushUndo(); hiddenRows=new Set(); filterState=null; $("filterText").value=""; renderGrid(); setStatus("Filter cleared."); };
+  $("filterMode").onchange=()=>{ $("filterText").placeholder={contains:"keep rows containing…",gt:"keep rows greater than…",lt:"keep rows less than…",eq:"keep rows exactly equal to…"}[$("filterMode").value]; };
+  $("btnExportFiltered").onclick=()=>{
+    const sh=sheets[sheetIdx]; if(!sh) return;
+    const visible=sh.grid.filter((row,r)=>!hiddenRows.has(r));
+    if(!visible.length){ setStatus("Nothing to export — every row is filtered out."); return; }
+    let name=(($("wbName").value||"").trim()||"workbook").replace(/\.csv$/i,"")+" - filtered - "+fileStamp()+".csv";
+    downloadBlob(new Blob([toCSV(sh,true)], {type:"text/csv"}), name);
+    setStatus("Exported "+visible.length+" visible row(s) to "+name+".");
+  };
+  $("btnChart").onclick=drawChart;
+  /* Keep the report in sync with chart controls. The report is built as a
+     snapshot, so changing a chart setting after opening the report must
+     rebuild that snapshot as well as refresh the checkbox indicator. */
+  const refreshReportChartSettings=()=>{
+    updateChartTickColor();
+    if(document.body.classList.contains("reporting")) buildReport();
+  };
+  $("chkChartInReport").addEventListener("change", refreshReportChartSettings);
+  $("chartType").addEventListener("change", refreshReportChartSettings);
+  $("chartCol").addEventListener("change", refreshReportChartSettings);
+  $("btnChartClose").onclick=()=>{ $("chartView").style.display="none"; };
+  /* Color scheme: switch the accent theme and remember the choice. */
+  const applyColorScheme=(scheme)=>{
+    document.body.classList.remove("theme-ocean","theme-forest","theme-sunset","theme-slate","theme-dark");
+    if(scheme && scheme!=="default") document.body.classList.add("theme-"+scheme);
+    try{ localStorage.setItem("ps-color-scheme", scheme||"default"); }catch(e){}
+  };
+  $("colorScheme").onchange=()=>applyColorScheme($("colorScheme").value);
+  try{ const saved=localStorage.getItem("ps-color-scheme"); if(saved){ $("colorScheme").value=saved; applyColorScheme(saved); } }catch(e){};
+  $("formula").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); commitFormula(); $("formula").blur(); } });
+  $("formula").addEventListener("blur", commitFormula);
+  $("btnImport").onclick=()=>$("csvFile").click();
+  $("csvFile").onchange=async ()=>{
+    const f=$("csvFile").files[0]; if(!f) return;
+    try{
+      const contents=await f.text();
+      const rows=parseCSV(contents);
+      const sh=sheets[sheetIdx];
+      sh.grid=rows.map(r=>r.slice());
+      hiddenRows=new Set(); filterState=null;
+      saveDraft(); renderGrid();
+      setStatus("Imported "+rows.length+" row(s) from "+f.name+" into the current sheet.");
+    }catch(e){ setStatus("CSV import failed: "+(e&&e.message?e.message:"Unable to read this file.")); }
+    finally{ $("csvFile").value=""; }
+  };
+  $("btnExport").onclick=()=>{
+    const sh=sheets[sheetIdx]; if(!sh) return;
+    let name=(($("wbName").value||"").trim()||"workbook").replace(/\.csv$/i,"")+" - "+fileStamp()+".csv";
+    downloadBlob(new Blob([toCSV(sh)], {type:"text/csv"}), name);
+    setStatus("Exported "+name+".");
+  };
+/* ================= Report =================
+   Builds a clean print report from the current sheet: no gridlines, table
+   centered, optional title on top. Only rows/columns that actually hold data
+   are listed (filtered-out rows stay out). When Σ Totals is on, the totals row
+   goes immediately after the last data row — in the table body, so it prints
+   once at the end instead of repeating on every page. The header row repeats
+   on each printed page via thead + the print CSS. */
+function reportDisplayVal(sh, raw){
+  if(typeof raw==="string" && raw.startsWith("=")) return evalFormulaText(sh, raw).text;
+  return raw;
+}
+/* Gathers the report's data once so the print view and the .docx save share
+   exactly the same content: title, header row, data rows (display values with
+   numeric flags), and the totals row. Totals are the same sums the on-screen
+   Σ Totals row shows: visible rows only, display values, numeric cells only,
+   with the usual report layout — "Total" label in the first column, sums
+   under the remaining columns. */
+function getReportData(){
+  const sh=sheets[sheetIdx]; if(!sh) return null;
+  const title=($("reportTitle").value||"").trim();
+  // Used range over visible rows only.
+  let lastCol=-1;
+  const visibleRows=[];
+  for(let r=0;r<sh.grid.length;r++){
+    if(hiddenRows.has(r)) continue;
+    visibleRows.push(r);
+    const row=sh.grid[r]||[];
+    for(let c=0;c<row.length;c++){ if(row[c]!=="" && row[c]!=null && c>lastCol) lastCol=c; }
+  }
+  if(lastCol<0) return {title, headers:[], rows:[], totals:null, empty:true};
+  // First row doubles as the column headings when the app's header option is
+  // on and that row is visible with content. When the option is on but row 0
+  // is empty or hidden, there is no header row at all — printing column
+  // letters (A, B, C…) for a header that doesn't exist was the complaint.
+  // When the option is off, the user has said the data has no headers, so
+  // column letters are the header row, as before.
+  const headerChecked=$("sortHeader").checked;
+  const row0HasContent=(sh.grid[0]||[]).slice(0,lastCol+1).some(v=>v!=="" && v!=null);
+  const hasHeaderRow=headerChecked && !hiddenRows.has(0) && row0HasContent;
+  const headers=[];
+  if(hasHeaderRow){
+    for(let c=0;c<=lastCol;c++) headers.push(reportDisplayVal(sh, (sh.grid[0]||[])[c]||""));
+  } else if(!headerChecked){
+    for(let c=0;c<=lastCol;c++) headers.push(colLetters(c));
+  }
+  const rows=[];
+  visibleRows.forEach(r=>{
+    if(hasHeaderRow && r===0) return;
+    const row=sh.grid[r]||[];
+    if(!row.slice(0,lastCol+1).some(v=>v!=="" && v!=null)) return; // skip blank rows
+    const cells=[];
+    for(let c=0;c<=lastCol;c++){
+      const v=reportDisplayVal(sh, row[c]||"");
+      cells.push({v, num:isNumLike(v)});
+    }
+    rows.push(cells);
+  });
+  let totals=null;
+  if(totalsOn){
+    totals=[{v:"Total", num:false}];
+    for(let c=1;c<=lastCol;c++){
+      let sum=0, any=false;
+      for(let r=0;r<sh.grid.length;r++){
+        if(hiddenRows.has(r)) continue;
+        const raw=(sh.grid[r]&&sh.grid[r][c])||"";
+        if(!raw) continue;
+        const d=evalFormulaText(sh, raw);
+        if(d.err) continue;
+        if(isNumLike(d.text)){ sum+=Number(d.text); any=true; }
+      }
+      totals.push({v:any? fmtNum(sum) : "", num:any});
+    }
+  }
+  return {title, headers, rows, totals, empty:false};
+}
+function buildReport(){
+  const data=getReportData(); if(!data) return;
+  let html="";
+  if(data.title) html+='<h1 class="report-title">'+esc(data.title)+'</h1>';
+  html+='<div class="report-actions"><button id="btnReportDocxView">💾 Save as .docx</button><button id="btnReportClose">✖ Close report</button></div>';
+  if(data.empty){
+    $("reportView").innerHTML=html+'<p class="report-empty">This sheet is empty.</p>';
+  } else {
+    let head=""; data.headers.forEach(h=>{ head+='<th>'+esc(h)+'</th>'; });
+    let body="";
+    data.rows.forEach(cells=>{
+      body+='<tr>';
+      cells.forEach(cell=>{ body+='<td'+(cell.num?' class="num"':"")+'>'+esc(cell.v)+'</td>'; });
+      body+='</tr>';
+    });
+    if(data.totals){
+      body+='<tr class="total">';
+      data.totals.forEach((cell,i)=>{ body+=(i===0? '<td>Total</td>' : '<td'+(cell.num?' class="num"':"")+'>'+esc(cell.v)+'</td>'); });
+      body+='</tr>';
+    }
+    html+='<table>'+(data.headers.length? '<thead><tr>'+head+'</tr></thead>' : '')+'<tbody>'+body+'</tbody></table>';
+    if($("chkChartInReport") && $("chkChartInReport").checked){
+      const chart=getReportChart();
+      if(chart) html+='<figure class="report-figure"><img class="report-chart" src="'+chart.url+'"><figcaption>'+esc(chart.title)+'</figcaption></figure>';
+    }
+    $("reportView").innerHTML=html;
+  }
+  const saveBtn=$("btnReportDocxView"); if(saveBtn) saveBtn.onclick=saveReportDocx;
+  const closeBtn=$("btnReportClose"); if(closeBtn) closeBtn.onclick=()=>document.body.classList.remove("reporting");
+}
+/* ================= Report as .docx =================
+   Builds a real Word file from the same report data as the print view:
+   borderless centered table, title on top, totals row bold with a top rule.
+   The file is a ZIP with stored (uncompressed) entries, so no compression
+   code is needed — just CRC-32 and the ZIP headers. Page setup matches the
+   print report: landscape, 1in side margins, 1.2in top/bottom. */
+const _crcTable=(()=>{ const t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)? (0xEDB88320^(c>>>1)) : (c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(bytes){ let c=0xFFFFFFFF; for(let i=0;i<bytes.length;i++) c=_crcTable[(c^bytes[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStored(files){
+  const enc=new TextEncoder();
+  const out=[], central=[];
+  let offset=0;
+  files.forEach(([name, data])=>{
+    const nameBytes=enc.encode(name), crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, nameBytes.length, true);
+    out.push(new Uint8Array(lh.buffer), nameBytes, data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, nameBytes.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nameBytes);
+    offset+=30+nameBytes.length+data.length;
+  });
+  const centralStart=offset;
+  let centralLen=0; central.forEach(b=>centralLen+=b.length);
+  const eocd=new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true); eocd.setUint16(8, files.length, true); eocd.setUint16(10, files.length, true);
+  eocd.setUint32(12, centralLen, true); eocd.setUint32(16, centralStart, true);
+  const parts=[...out, ...central, new Uint8Array(eocd.buffer)];
+  let total=0; parts.forEach(p=>total+=p.length);
+  const res=new Uint8Array(total); let pos=0;
+  parts.forEach(p=>{ res.set(p, pos); pos+=p.length; });
+  return res;
+}
+function buildReportDocx(data){
+  const enc=new TextEncoder();
+  const ncols=Math.max(data.headers.length, data.rows.length? data.rows[0].length : 0, data.totals? data.totals.length : 0, 1);
+  const colW=Math.floor(12960/ncols); // printable width, landscape 11in minus 1in sides
+  let grid=""; for(let i=0;i<ncols;i++) grid+='<w:gridCol w:w="'+colW+'"/>';
+  const cellXml=(text, bold, align, topBorder)=>{
+    let pPr=align? '<w:pPr><w:jc w:val="'+align+'"/></w:pPr>' : "";
+    let tcPr=topBorder? '<w:tcPr><w:tcBorders><w:top w:val="single" w:sz="12" w:color="1a1a1a"/></w:tcBorders></w:tcPr>' : "";
+    return '<w:tc>'+tcPr+'<w:p>'+pPr+'<w:r>'+(bold? '<w:rPr><w:b/></w:rPr>' : "")+'<w:t xml:space="preserve">'+esc(text)+'</w:t></w:r></w:p></w:tc>';
+  };
+  let body="";
+  if(data.title){
+    body+='<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t xml:space="preserve">'+esc(data.title)+'</w:t></w:r></w:p>';
+  }
+  if(data.empty){
+    body+='<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">This sheet is empty.</w:t></w:r></w:p>';
+  } else {
+    let rowsXml=data.headers.length? '<w:tr>'+data.headers.map(h=>cellXml(h, true, null, false)).join("")+'</w:tr>' : '';
+    data.rows.forEach(cells=>{
+      rowsXml+='<w:tr>'+cells.map(c=>cellXml(c.v, false, c.num? "right" : null, false)).join("")+'</w:tr>';
+    });
+    if(data.totals){
+      rowsXml+='<w:tr>'+data.totals.map((c,i)=>cellXml(c.v, true, (i>0 && c.num)? "right" : null, true)).join("")+'</w:tr>';
+    }
+    const nilBorders='<w:tblBorders><w:top w:val="nil" w:sz="0" w:color="auto"/><w:left w:val="nil" w:sz="0" w:color="auto"/><w:bottom w:val="nil" w:sz="0" w:color="auto"/><w:right w:val="nil" w:sz="0" w:color="auto"/><w:insideH w:val="nil" w:sz="0" w:color="auto"/><w:insideV w:val="nil" w:sz="0" w:color="auto"/></w:tblBorders>';
+    body+='<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/>'+nilBorders+'</w:tblPr><w:tblGrid>'+grid+'</w:tblGrid>'+rowsXml+'</w:tbl>';
+  }
+  const documentXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1728" w:right="1440" w:bottom="1728" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  const contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const docRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>';
+  return zipStored([
+    ["[Content_Types].xml", enc.encode(contentTypes)],
+    ["_rels/.rels", enc.encode(rels)],
+    ["word/document.xml", enc.encode(documentXml)],
+    ["word/_rels/document.xml.rels", enc.encode(docRels)],
+    ["word/styles.xml", enc.encode(styles)],
+  ]);
+}
+function saveReportDocx(){
+  const data=getReportData(); if(!data) return;
+  const bytes=buildReportDocx(data);
+  const blob=new Blob([bytes], {type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  const sheetName=(sheets[sheetIdx]&&sheets[sheetIdx].name)||"Sheet";
+  const base=(data.title? data.title+" - " : "")+sheetName+" report";
+  downloadBlob(blob, base+".docx");
+  setStatus("Report saved as Word file.");
+}
+$("btnReportDocx").onclick=saveReportDocx;
+$("btnReport").onclick=async()=>{
+  updateChartTickColor();
+  buildReport();
+  document.body.classList.add("reporting");
+  const done=()=>{ document.body.classList.remove("reporting"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  /* A chart is a data-URL image. Do not open the print dialog until the
+     browser has decoded it; otherwise the first print can capture the table
+     before the chart image is ready. */
+  const images=Array.from(document.querySelectorAll("#reportView img.report-chart"));
+  await Promise.all(images.map(img=>{
+    if(img.decode) return img.decode().catch(()=>{});
+    if(img.complete) return Promise.resolve();
+    return new Promise(resolve=>{ img.onload=resolve; img.onerror=resolve; });
+  }));
+  window.print();
+};
+$("btnPrint").onclick=()=>{ document.body.classList.remove("reporting"); window.print(); };
+  renderTabs(); renderGrid(); // draw the live grid right away, before storage answers
+  savedDraft(); // then restore any saved draft in the background
+}
+if(typeof document!=="undefined") document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>

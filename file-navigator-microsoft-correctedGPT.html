@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Browser — Microsoft Style</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- PDF.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            margin: 0;
+            background: #f3f2f1;
+            color: #323130;
+        }
+        #header {
+            background: #fff;
+            padding: 12px 20px;
+            border-bottom: 1px solid #edebe9;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 15px;
+        }
+        #header h1 {
+            margin: 0;
+            font-size: 20px;
+        }
+        .custom-file-button {
+            background: #0078d4;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-block;
+            border: 1px solid #0078d4;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.15s;
+        }
+        .custom-file-button:hover {
+            background: #106ebe;
+            border-color: #106ebe;
+        }
+        .custom-file-button:focus-visible {
+            outline: 2px solid #0078d4;
+            outline-offset: 2px;
+        }
+        #folderInput { display: none; }
+        #fileCount { 
+            color: #666;
+            font-size: 14px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-left: auto;
+        }
+        .search-box {
+            padding: 8px 12px;
+            border: 1px solid #8a8886;
+            border-radius: 4px;
+            font-size: 14px;
+            width: 200px;
+            background: #fff;
+            color: #323130;
+        }
+        .search-box:focus {
+            border-color: #0078d4;
+            box-shadow: 0 0 0 1px #0078d4 inset;
+            outline: none;
+        }
+        #container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            margin: 10px;
+            background: #fff;
+            border-radius: 4px;
+            border: 1px solid #edebe9;
+            box-shadow: 0 1.6px 3.6px rgba(0,0,0,0.13), 0 0.3px 0.9px rgba(0,0,0,0.11);
+        }
+        #sidebar {
+            width: 350px;
+            min-width: 200px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #edebe9;
+        }
+        /* Microsoft style: draggable divider, Fluent blue when active. */
+        #paneResizer {
+            width: 7px;
+            flex-shrink: 0;
+            cursor: col-resize;
+            background: #edebe9;
+            border-right: 1px solid #edebe9;
+            transition: background 0.15s;
+            touch-action: none;
+            user-select: none;
+        }
+        #paneResizer:hover, #paneResizer.dragging {
+            background: #0078d4;
+        }
+        @media (max-width: 768px) {
+            #paneResizer { display: none; }
+        }
+        #sidebarHeader {
+            padding: 15px;
+            background: #faf9f8;
+            border-bottom: 1px solid #edebe9;
+            flex-shrink: 0;
+        }
+        .filter-section {
+            margin-bottom: 15px;
+        }
+        .filter-section h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .filter-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            background: white;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .filter-btn:hover {
+            background: #f0f0f0;
+        }
+        .filter-btn.select-all {
+            background: #0078d4;
+            color: white;
+            border-color: #0078d4;
+        }
+        .filter-btn.deselect-all {
+            background: #6c757d;
+            color: white;
+            border-color: #6c757d;
+        }
+        .file-type-filters {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .filter-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .filter-checkbox input[type="checkbox"] {
+            margin: 0;
+            cursor: pointer;
+        }
+        .filter-icon {
+            width: 16px;
+            text-align: center;
+        }
+        #tree {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        #preview {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        #previewHeader {
+            padding: 12px 20px;
+            background: #faf9f8;
+            border-bottom: 1px solid #edebe9;
+            display: none;
+            align-items: center;
+            gap: 15px;
+        }
+        #previewContent {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+            position: relative;
+        }
+        #downloadBtn {
+            background: #0078d4;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: none;
+            font-size: 14px;
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        #downloadBtn:hover {
+            background: #106ebe;
+        }
+        /* v2 improvements: prev/next nav buttons + drag-drop overlay */
+        .nav-btn {
+            background: white;
+            border: 1px solid #8a8886;
+            border-radius: 3px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .nav-btn:hover:not(:disabled) { background: #f3f2f1; }
+        .nav-btn:focus-visible { outline: 2px solid #0078d4; outline-offset: 1px; }
+        .nav-btn:disabled { opacity: .4; cursor: default; }
+        #dropOverlay {
+            position: fixed; inset: 0; z-index: 999;
+            background: rgba(0,120,212,.10);
+            border: 4px dashed #0078d4;
+            display: none;
+            align-items: center; justify-content: center;
+            font-size: 22px; font-weight: 600; color: #004578;
+            pointer-events: none;
+        }
+        #dropOverlay.show { display: flex; }
+        #libWarn {
+            display: none; width: 100%; box-sizing: border-box;
+            background: #fff3cd; color: #856404; border-bottom: 1px solid #ffe69c;
+            padding: 8px 20px; font-size: 13.5px;
+        }
+        ul { list-style: none; padding: 0; margin: 0; }
+        ul ul { padding-left: 20px; }
+        li {
+            cursor: pointer;
+            padding: 8px 10px;
+            margin: 2px 0;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        li:hover { background: #f3f2f1; }
+        li:focus-visible { outline: 2px solid #0078d4; outline-offset: -2px; }
+        li.selected { background: #c7e0f4; color: #323130; font-weight: 600; }
+        li.folder > span::before { content: '📁 '; }
+        li.folder.expanded > span::before { content: '📂 '; }
+        li.folder.empty-folder > span::before { content: '📂 '; }
+        li.folder.empty-folder { opacity: 0.6; font-style: italic; }
+        li.html > span::before { content: '🌐 '; }
+        li.csv > span::before { content: '📊 '; }
+        li.json > span::before { content: '📋 '; }
+        li.excel > span::before { content: '📈 '; }
+        li.pdf > span::before { content: '📕 '; }
+        li.image > span::before { content: '🖼️ '; }
+        .stats {
+            background: #eff6fc;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            border: 1px solid #ffeaa7;
+            font-size: 14px;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            border: 1px solid #f5c6cb;
+            font-size: 14px;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            border: 1px solid #bee5eb;
+            font-size: 14px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+            word-break: break-word;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        th {
+            background: #f3f2f1;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #0078d4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            gap: 15px;
+            color: #666;
+        }
+        .progress-container {
+            width: 100%;
+            background: #e9ecef;
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 20px;
+            background: linear-gradient(90deg, #0078d4, #106ebe);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 40px 20px;
+        }
+        .file-info {
+            flex: 1;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .file-name {
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        .file-size {
+            color: #666;
+            font-size: 12px;
+        }
+        .tree-stats {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            padding: 5px;
+            background: #f3f2f1;
+            border-radius: 4px;
+        }
+        .controls-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .page-controls {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        .page-btn {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .page-btn:hover:not(:disabled) {
+            background: #f0f0f0;
+        }
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .page-info {
+            font-size: 12px;
+            color: #666;
+            margin: 0 5px;
+        }
+        .pdf-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+            padding: 10px;
+            background: #f3f2f1;
+            border-radius: 4px;
+            flex-wrap: wrap;
+        }
+        canvas.pdf-page {
+            display: block;
+            margin: 10px auto;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-width: 100%;
+        }
+        @media (max-width: 768px) {
+            #container {
+                flex-direction: column;
+                margin: 5px;
+            }
+            #sidebar {
+                width: 100%;
+                height: 400px;
+            }
+            #header {
+                padding: 10px;
+            }
+            .controls {
+                width: 100%;
+                margin-top: 10px;
+            }
+            .search-box {
+                flex: 1;
+            }
+            .file-type-filters {
+                grid-template-columns: 1fr;
+            }
+            .pdf-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="libWarn"></div>
+    <div id="header">
+        <h1>📁 File Browser</h1>
+        <span style="color:#0078d4;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Microsoft style</span>
+        <label for="folderInput" class="custom-file-button">Select Folder</label>
+        <input type="file" id="folderInput" webkitdirectory multiple />
+        <span id="fileCount">No files selected</span>
+        <span id="dropHint" style="color:#888;font-size:13px">— or drag &amp; drop a folder anywhere</span>
+        
+        <div class="controls">
+            <input type="text" id="searchInput" class="search-box" placeholder="Search files..." disabled>
+        </div>
+    </div>
+    
+    <div id="container">
+        <div id="sidebar">
+            <div id="sidebarHeader">
+                <div class="filter-section">
+                    <h3>File Type Filters</h3>
+                    <div id="fileTypeFilters" class="file-type-filters"></div>
+                    <div class="filter-actions">
+                        <button id="selectAllBtn" class="filter-btn select-all">Select All</button>
+                        <button id="deselectAllBtn" class="filter-btn deselect-all">Deselect All</button>
+                        <button id="selectImagesBtn" class="filter-btn">Only Images</button>
+                        <button id="selectDocsBtn" class="filter-btn">Only Docs</button>
+                        <button id="selectPDFsBtn" class="filter-btn">Only PDFs</button>
+                    </div>
+                </div>
+                
+                <div class="filter-section">
+                    <h3>Search Files</h3>
+                    <input type="text" id="treeSearchInput" class="search-box" placeholder="Filter by name..." disabled>
+                </div>
+                
+                <div id="treeStats" class="tree-stats">
+                    No files loaded
+                </div>
+            </div>
+            <div id="tree">
+                <div class="empty-state">Select a folder to browse files...</div>
+                <ul id="treeRoot"></ul>
+            </div>
+        </div>
+        <div id="paneResizer" title="Drag to resize" role="separator" aria-orientation="vertical" aria-label="Resize file list"></div>
+        <div id="preview">
+            <div id="previewHeader">
+                <button id="prevFileBtn" class="nav-btn" title="Previous file (←)" aria-label="Previous file">⬅</button>
+                <button id="nextFileBtn" class="nav-btn" title="Next file (→)" aria-label="Next file">➡</button>
+                <span id="filePosition" style="color:#605e5c;font-size:13px;white-space:nowrap"></span>
+                <div class="file-info">
+                    <span id="fileName" class="file-name"></span>
+                    <span id="fileSize" class="file-size"></span>
+                </div>
+                <button id="downloadBtn">💾 Download</button>
+            </div>
+            <div id="previewContent"></div>
+        </div>
+    </div>
+    <div id="dropOverlay">📂 Drop a folder to browse it</div>
+
+    <script>
+        console.log('Script starting...');
+        
+        const types = {
+            html: { extensions: ['html', 'htm'], icon: '🌐', label: 'HTML' },
+            csv: { extensions: ['csv'], icon: '📊', label: 'CSV' },
+            json: { extensions: ['json'], icon: '📋', label: 'JSON' },
+            excel: { extensions: ['xlsx', 'xls'], icon: '📈', label: 'Excel' },
+            pdf: { extensions: ['pdf'], icon: '📕', label: 'PDF' },
+            image: { extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'], icon: '🖼️', label: 'Images' }
+        };
+
+        // File size limits
+        const MAX_PDF_SIZE = 550 * 1024 * 1024; // 550MB
+        const MAX_IMAGE_SIZE = 100 * 1024 * 1024; // 100MB
+        const MAX_OTHER_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+        
+        // Chunk sizes for streaming
+        const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunks
+        const MAX_TABLE_ROWS = 1000;
+        const ROWS_PER_PAGE = 100;
+
+        let files = new Map();
+        let selected = null;
+        let currentSearch = '';
+        let cleanupFunctions = [];
+        let fileTypeFilters = {
+            html: true,
+            csv: true,
+            json: true,
+            excel: true,
+            pdf: true,
+            image: true
+        };
+        
+        // Streaming state
+        let currentStreamingFile = null;
+        let currentPage = 1;
+        let totalPages = 1;
+        let currentData = [];
+        let loadGeneration = 0; // Prevent stale async loads from replacing the selected file
+        let pdfRenderGeneration = 0;
+
+        // PDF.js state
+        let currentPDF = null;
+        let currentPDFPage = 1;
+        let currentPDFZoom = 1;
+
+        const input = document.getElementById('folderInput');
+        const tree = document.getElementById('treeRoot');
+        const preview = document.getElementById('previewContent');
+        const header = document.getElementById('previewHeader');
+        const fname = document.getElementById('fileName');
+        const fsize = document.getElementById('fileSize');
+        const count = document.getElementById('fileCount');
+        const searchInput = document.getElementById('searchInput');
+        const treeSearchInput = document.getElementById('treeSearchInput');
+        const fileTypeFiltersContainer = document.getElementById('fileTypeFilters');
+        const treeStats = document.getElementById('treeStats');
+        const selectAllBtn = document.getElementById('selectAllBtn');
+        const deselectAllBtn = document.getElementById('deselectAllBtn');
+        const selectImagesBtn = document.getElementById('selectImagesBtn');
+        const selectDocsBtn = document.getElementById('selectDocsBtn');
+        const selectPDFsBtn = document.getElementById('selectPDFsBtn');
+        
+        console.log('Elements loaded');
+
+        // Initialize PDF.js worker
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // Initialize file type filter checkboxes
+        function initFileTypeFilters() {
+            fileTypeFiltersContainer.innerHTML = '';
+            
+            Object.entries(types).forEach(([type, info]) => {
+                const label = document.createElement('label');
+                label.className = 'filter-checkbox';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = fileTypeFilters[type];
+                checkbox.dataset.type = type;
+                checkbox.onchange = (e) => {
+                    fileTypeFilters[type] = e.target.checked;
+                    filterTree();
+                    updateTreeStats();
+                };
+                
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'filter-icon';
+                iconSpan.textContent = info.icon;
+                
+                const textSpan = document.createElement('span');
+                textSpan.textContent = info.label;
+                
+                label.appendChild(checkbox);
+                label.appendChild(iconSpan);
+                label.appendChild(textSpan);
+                fileTypeFiltersContainer.appendChild(label);
+            });
+        }
+
+        // Initialize filter action buttons
+        function initFilterButtons() {
+            selectAllBtn.onclick = () => {
+                Object.keys(fileTypeFilters).forEach(type => {
+                    fileTypeFilters[type] = true;
+                });
+                updateFilterCheckboxes();
+                filterTree();
+                updateTreeStats();
+            };
+            
+            deselectAllBtn.onclick = () => {
+                Object.keys(fileTypeFilters).forEach(type => {
+                    fileTypeFilters[type] = false;
+                });
+                updateFilterCheckboxes();
+                filterTree();
+                updateTreeStats();
+            };
+            
+            selectImagesBtn.onclick = () => {
+                Object.keys(fileTypeFilters).forEach(type => {
+                    fileTypeFilters[type] = type === 'image';
+                });
+                updateFilterCheckboxes();
+                filterTree();
+                updateTreeStats();
+            };
+            
+            selectDocsBtn.onclick = () => {
+                Object.keys(fileTypeFilters).forEach(type => {
+                    fileTypeFilters[type] = ['pdf', 'html', 'csv', 'excel', 'json'].includes(type);
+                });
+                updateFilterCheckboxes();
+                filterTree();
+                updateTreeStats();
+            };
+            
+            selectPDFsBtn.onclick = () => {
+                Object.keys(fileTypeFilters).forEach(type => {
+                    fileTypeFilters[type] = type === 'pdf';
+                });
+                updateFilterCheckboxes();
+                filterTree();
+                updateTreeStats();
+            };
+        }
+
+        function updateFilterCheckboxes() {
+            const checkboxes = fileTypeFiltersContainer.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                const type = checkbox.dataset.type;
+                checkbox.checked = fileTypeFilters[type];
+            });
+        }
+
+        input.onchange = (e) => {
+            console.log('Files selected:', e.target.files.length);
+            loadFileList(Array.from(e.target.files));
+        };
+
+        /* Improvement: shared loader used by both the folder picker and drag & drop */
+        function loadFileList(allFiles) {
+            files.clear();
+            tree.innerHTML = '';
+            cleanupOldResources();
+            selected = null;
+            header.style.display = 'none';
+
+            allFiles.forEach(f => {
+                if (!f.webkitRelativePath) f.webkitRelativePath = f.name;
+                files.set(f.webkitRelativePath, f);
+            });
+
+            const supported = allFiles.filter(f => getType(f.name));
+            count.textContent = `${supported.length} files (${allFiles.length} total)`;
+            console.log('Supported files:', supported.length);
+
+            initFileTypeFilters();
+            initFilterButtons();
+            buildTree(supported);
+            updateTreeStats();
+
+            searchInput.disabled = false;
+            treeSearchInput.disabled = false;
+            updateNavButtons();
+            searchInput.focus();
+        }
+
+        /* Improvement: drag & drop a folder anywhere on the window */
+        const dropOverlay = document.getElementById('dropOverlay');
+        let dragDepth = 0;
+        ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => {
+            e.preventDefault();
+            if (ev === 'dragenter') dragDepth++;
+            dropOverlay.classList.add('show');
+        }));
+        ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => {
+            e.preventDefault();
+            if (ev === 'dragleave') dragDepth = Math.max(0, dragDepth - 1);
+            if (ev === 'drop' || dragDepth === 0) dropOverlay.classList.remove('show');
+            if (ev === 'drop') dragDepth = 0;
+        }));
+
+        function readDroppedEntry(entry, path, out) {
+            const childPath = path ? path + '/' + entry.name : entry.name;
+            return new Promise(resolve => {
+                if (entry.isFile) {
+                    entry.file(f => {
+                        f.webkitRelativePath = childPath;
+                        out.push(f);
+                        resolve();
+                    }, () => resolve());
+                } else if (entry.isDirectory) {
+                    const reader = entry.createReader();
+                    const readBatch = () => reader.readEntries(async entries => {
+                        if (!entries.length) { resolve(); return; }
+                        for (const sub of entries) await readDroppedEntry(sub, childPath, out);
+                        readBatch(); // directories can return entries in multiple batches
+                    }, () => resolve());
+                    readBatch();
+                } else resolve();
+            });
+        }
+
+        document.addEventListener('drop', async e => {
+            const items = Array.from(e.dataTransfer.items || []);
+            const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+            if (!entries.length) return;
+            const out = [];
+            setStatus('Reading dropped folder…');
+            for (const entry of entries) await readDroppedEntry(entry, '', out);
+            if (!out.length) { setStatus('Nothing readable was dropped.'); return; }
+            loadFileList(out);
+        });
+
+        function setStatus(msg) {
+            count.textContent = msg;
+        }
+
+        function getType(name) {
+            const ext = name.split('.').pop().toLowerCase();
+            for (const [type, info] of Object.entries(types)) {
+                if (info.extensions.includes(ext)) return type;
+            }
+            return null;
+        }
+
+        function buildTree(fileList) {
+            const root = {};
+            fileList.forEach(file => {
+                const parts = file.webkitRelativePath.split('/');
+                let curr = root;
+                parts.forEach((part, i) => {
+                    if (!curr[part]) {
+                        curr[part] = i === parts.length - 1 ? file : {};
+                    }
+                    curr = curr[part];
+                });
+            });
+            renderTree(root, tree, true);
+        }
+
+        function renderTree(node, parent, isRoot = false) {
+            Object.keys(node).sort().forEach(key => {
+                const val = node[key];
+                const li = document.createElement('li');
+                const span = document.createElement('span');
+                span.textContent = key;
+                li.appendChild(span);
+                
+                if (val instanceof File) {
+                    const fileType = getType(key);
+                    li.classList.add(fileType);
+                    li.dataset.type = fileType;
+                    li.dataset.path = val.webkitRelativePath;
+                    li.dataset.name = key;
+                    
+                    li.onclick = (e) => {
+                        e.stopPropagation();
+                        selectFile(li, val);
+                    };
+                    
+                    // Add keyboard navigation
+                    li.tabIndex = 0;
+                    li.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            selectFile(li, val);
+                        }
+                    });
+                } else {
+                    li.classList.add('folder');
+                    li.dataset.folder = 'true';
+                    const ul = document.createElement('ul');
+                    ul.style.display = 'none';
+                    li.appendChild(ul);
+                    li.onclick = (e) => {
+                        e.stopPropagation();
+                        toggleFolder(li, ul);
+                    };
+                    renderTree(val, ul);
+                }
+                
+                parent.appendChild(li);
+            });
+        }
+
+        function shouldShowItem(li, val) {
+            // Always show folders - they'll be styled differently if empty
+            if (li.dataset.folder) {
+                return true;
+            }
+            
+            // Check file type filter
+            const fileType = li.dataset.type;
+            if (!fileTypeFilters[fileType]) {
+                return false;
+            }
+            
+            // Check search filter
+            if (currentSearch) {
+                const searchLower = currentSearch.toLowerCase();
+                const name = val instanceof File ? val.name : li.querySelector('span').textContent;
+                return name.toLowerCase().includes(searchLower);
+            }
+            
+            return true;
+        }
+
+        function filterTree() {
+            const items = tree.querySelectorAll('li');
+            
+            // First pass: hide/show files based on filters
+            items.forEach(li => {
+                const val = li.dataset.path ? files.get(li.dataset.path) : null;
+                const shouldShow = shouldShowItem(li, val);
+                li.style.display = shouldShow ? '' : 'none';
+                
+                // Remove empty-folder class initially
+                if (li.dataset.folder) {
+                    li.classList.remove('empty-folder');
+                }
+            });
+            
+            // Second pass: update folder styling based on visible children
+            // Process deepest folders first so a folder is visible only when it
+            // contains a visible file/folder; folders without matching descendants
+            // are hidden while a search or type filter is active.
+            const folders = Array.from(tree.querySelectorAll('li[data-folder="true"]')).reverse();
+            folders.forEach(folder => {
+                const childUl = folder.querySelector(':scope > ul');
+                const visibleChildren = childUl ? Array.from(childUl.children).filter(child => child.style.display !== 'none') : [];
+                const hasActiveFilter = Boolean(currentSearch) || Object.values(fileTypeFilters).some(v => !v);
+                if (visibleChildren.length === 0 && hasActiveFilter) {
+                    folder.style.display = 'none';
+                    folder.classList.add('empty-folder');
+                } else {
+                    folder.style.display = '';
+                    folder.classList.toggle('empty-folder', visibleChildren.length === 0);
+                }
+            });
+            
+            updateTreeStats();
+            updateNavButtons();
+        }
+
+        function updateTreeStats() {
+            const visibleFiles = tree.querySelectorAll('li:not([data-folder]):not([style*="display: none"])');
+            const visibleFolders = tree.querySelectorAll('li[data-folder="true"]:not([style*="display: none"])');
+            const emptyFolders = tree.querySelectorAll('li.empty-folder:not([style*="display: none"])');
+            
+            const activeFilters = Object.entries(fileTypeFilters)
+                .filter(([type, active]) => active)
+                .map(([type]) => types[type].label);
+            
+            let statsText = `${visibleFiles.length} files, ${visibleFolders.length} folders visible`;
+            
+            if (emptyFolders.length > 0) {
+                statsText += ` (${emptyFolders.length} empty)`;
+            }
+            
+            statsText += ` | Filters: ${activeFilters.length === Object.keys(types).length ? 'All' : activeFilters.join(', ')}`;
+            
+            treeStats.textContent = statsText;
+        }
+
+        function toggleFolder(li, ul) {
+            if (li.classList.contains('expanded')) {
+                ul.style.display = 'none';
+                li.classList.remove('expanded');
+            } else {
+                ul.style.display = 'block';
+                li.classList.add('expanded');
+            }
+        }
+
+        function selectFile(li, file) {
+            if (selected) selected.classList.remove('selected');
+            selected = li;
+            li.classList.add('selected');
+            li.focus();
+            updateNavButtons();
+            showFile(file);
+        }
+
+        /* Microsoft version: keep Prev/Next honest — disable at the ends,
+           and show "3 of 24" so Prev/Next never feels like a dead click. */
+        function updateNavButtons() {
+            const items = visibleFileItems();
+            const pos = document.getElementById('filePosition');
+            const prev = document.getElementById('prevFileBtn');
+            const next = document.getElementById('nextFileBtn');
+            if (!items.length) {
+                if (pos) pos.textContent = '';
+                if (prev) prev.disabled = true;
+                if (next) next.disabled = true;
+                return;
+            }
+            const idx = selected ? items.indexOf(selected) : -1;
+            if (pos) pos.textContent = idx >= 0 ? (idx + 1) + ' of ' + items.length : items.length + ' files';
+            if (prev) prev.disabled = idx <= 0;
+            if (next) next.disabled = idx < 0 || idx >= items.length - 1;
+        }
+
+        async function showFile(file) {
+            const loadId = ++loadGeneration;
+            console.log('Showing file:', file.name, 'Type:', getType(file.name), 'Size:', file.size);
+            
+            // Clean up previous resources
+            cleanupOldResources();
+            currentStreamingFile = null;
+            currentPage = 1;
+            totalPages = 1;
+            currentData = [];
+            
+            // Clean up PDF.js resources
+            if (currentPDF) {
+                try {
+                    await currentPDF.destroy();
+                } catch (e) {
+                    console.warn('Error cleaning up PDF:', e);
+                }
+                currentPDF = null;
+            }
+            
+            header.style.display = 'flex';
+            fname.textContent = file.name;
+            fsize.textContent = `(${(file.size/1024/1024).toFixed(2)} MB)`;
+            
+            // Show loading state
+            preview.innerHTML = `
+                <div class="loading-container">
+                    <div class="loading"></div>
+                    <div>Loading ${escapeHtml(file.name)}...</div>
+                </div>
+            `;
+            
+            const type = getType(file.name);
+            
+            // Check file size with different limits for different file types
+            const maxSize = getMaxFileSize(type);
+            
+            if (file.size > maxSize) {
+                const maxSizeMB = Math.floor(maxSize / 1024 / 1024);
+                preview.innerHTML = `<div class="warning">
+                    File too large (${(file.size/1024/1024).toFixed(2)} MB). 
+                    Maximum size for ${type.toUpperCase()} files is ${maxSizeMB}MB. 
+                    Click Download to save locally.
+                </div>`;
+                return;
+            }
+            
+            try {
+                if (type === 'image') {
+                    await loadImageWithProgress(file);
+                }
+                else if (type === 'pdf') {
+                    await loadPDFWithProgress(file);
+                }
+                else if (type === 'html') {
+                    const text = await file.text();
+                    if (loadId !== loadGeneration) return;
+                    // Create blob URL for safer loading
+                    const blob = new Blob([text], {type: 'text/html'});
+                    const blobUrl = URL.createObjectURL(blob);
+                    preview.innerHTML = `
+                        <div class="stats">HTML - Size: ${(file.size/1024/1024).toFixed(2)} MB</div>
+                        <iframe src="${blobUrl}" 
+                                sandbox="" 
+                                style="width:100%;height:100%;border:none"></iframe>
+                    `;
+                    cleanupFunctions.push(() => URL.revokeObjectURL(blobUrl));
+                }
+                else if (type === 'csv') {
+                    await loadCSVWithStreaming(file);
+                }
+                else if (type === 'json') {
+                    await loadJSONWithStreaming(file);
+                }
+                else if (type === 'excel') {
+                    await loadExcelWithStreaming(file);
+                }
+            } catch (err) {
+                console.error('Error loading file:', err);
+                if (loadId === loadGeneration) preview.innerHTML = `<div class="error">Error loading file: ${escapeHtml(err.message || String(err))}</div>`;
+            }
+        }
+
+        function getMaxFileSize(type) {
+            switch(type) {
+                case 'pdf': return MAX_PDF_SIZE;
+                case 'image': return MAX_IMAGE_SIZE;
+                default: return MAX_OTHER_FILE_SIZE;
+            }
+        }
+
+        async function loadImageWithProgress(file) {
+            const loadId = loadGeneration;
+            const progressId = 'image-progress';
+            preview.innerHTML = `
+                <div class="info">Loading image (${(file.size/1024/1024).toFixed(2)} MB)...</div>
+                <div class="progress-container">
+                    <div id="${progressId}" class="progress-bar">0%</div>
+                </div>
+            `;
+            
+            const progressBar = document.getElementById(progressId);
+            const reader = file.stream().getReader();
+            const chunks = [];
+            let receivedLength = 0;
+            
+            while(true) {
+                const {done, value} = await reader.read();
+                if (loadId !== loadGeneration) { try { await reader.cancel(); } catch (_) {} return; }
+                if (done) break;
+                
+                chunks.push(value);
+                receivedLength += value.length;
+                
+                // Update progress
+                const percent = Math.round((receivedLength / file.size) * 100);
+                progressBar.style.width = `${percent}%`;
+                progressBar.textContent = `${percent}%`;
+            }
+            
+            // Combine chunks
+            if (loadId !== loadGeneration) return;
+            const blob = new Blob(chunks, {type: file.type || 'application/octet-stream'});
+            const blobUrl = URL.createObjectURL(blob);
+            
+            preview.innerHTML = `
+                <div class="stats">Image - Size: ${(file.size/1024/1024).toFixed(2)} MB • Type: ${escapeHtml(file.type || 'unknown')}</div>
+                <div style="display:flex;justify-content:center;align-items:center;height:90%;">
+                    <img src="${blobUrl}" style="max-width:100%;max-height:100%;object-fit:contain" 
+                         alt="${escapeHtml(file.name)}">
+                </div>
+            `;
+            cleanupFunctions.push(() => URL.revokeObjectURL(blobUrl));
+        }
+
+        async function loadPDFWithProgress(file) {
+            const loadId = loadGeneration;
+            const progressId = 'pdf-progress';
+            preview.innerHTML = `
+                <div class="info">Loading PDF (${(file.size/1024/1024).toFixed(2)} MB)...</div>
+                <div class="progress-container">
+                    <div id="${progressId}" class="progress-bar">0%</div>
+                </div>
+            `;
+            
+            const progressBar = document.getElementById(progressId);
+            
+            try {
+                // Read once. The configured size limit bounds the memory required by PDF.js.
+                const pdfData = await file.arrayBuffer();
+                if (loadId !== loadGeneration) return;
+                progressBar.style.width = '100%';
+                progressBar.textContent = '100%';
+                
+                // Use PDF.js when available; otherwise fall back to the browser PDF viewer.
+                if (typeof pdfjsLib === 'undefined' || !pdfjsLib.getDocument) {
+                    if (loadId !== loadGeneration) return;
+                    const blobUrl = URL.createObjectURL(new Blob([pdfData], {type: 'application/pdf'}));
+                    preview.innerHTML = `<div class="warning">PDF.js is unavailable; using the browser's built-in PDF viewer.</div><embed src="${blobUrl}#toolbar=1&view=FitH" type="application/pdf" style="width:100%;height:80%">`;
+                    cleanupFunctions.push(() => URL.revokeObjectURL(blobUrl));
+                    return;
+                }
+                const loadingTask = pdfjsLib.getDocument({ data: pdfData });
+                const pdf = await loadingTask.promise;
+                if (loadId !== loadGeneration) { await pdf.destroy(); return; }
+                try {
+                    currentPDF = pdf;
+                    currentPDFPage = 1;
+                    currentPDFZoom = 1;
+                    
+                    // Show PDF viewer interface
+                    preview.innerHTML = `
+                        <div class="stats">
+                            PDF - Size: ${(file.size/1024/1024).toFixed(2)} MB • 
+                            Pages: ${pdf.numPages} • 
+                            <button id="downloadPdfBtn" class="page-btn" style="margin-left:10px;">💾 Download Original</button>
+                        </div>
+                        <div id="pdf-controls" class="pdf-controls">
+                            <div class="page-controls">
+                                <button id="firstPage" class="page-btn" title="First Page">⇤</button>
+                                <button id="prevPage" class="page-btn" title="Previous Page">←</button>
+                                <span id="pageInfo" class="page-info">Page: 1 / ${pdf.numPages}</span>
+                                <button id="nextPage" class="page-btn" title="Next Page">→</button>
+                                <button id="lastPage" class="page-btn" title="Last Page">⇥</button>
+                                <input type="range" id="pageSlider" min="1" max="${pdf.numPages}" value="1" 
+                                       style="width: 100px; margin: 0 10px;">
+                            </div>
+                            <div class="page-controls">
+                                <button id="zoomOut" class="page-btn" title="Zoom Out">−</button>
+                                <select id="zoomSelect" style="padding: 4px;">
+                                    <option value="0.5">50%</option>
+                                    <option value="0.75">75%</option>
+                                    <option value="1" selected>100%</option>
+                                    <option value="1.25">125%</option>
+                                    <option value="1.5">150%</option>
+                                    <option value="2">200%</option>
+                                    <option value="auto">Fit Width</option>
+                                </select>
+                                <button id="zoomIn" class="page-btn" title="Zoom In">+</button>
+                            </div>
+                        </div>
+                        <div id="pdf-container" style="width:100%;overflow:auto;text-align:center;padding:10px;"></div>
+                    `;
+                    
+                    // Add download button handler for original PDF
+                    document.getElementById('downloadPdfBtn').onclick = () => {
+                        const url = URL.createObjectURL(file);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = file.name;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(() => URL.revokeObjectURL(url), 100);
+                    };
+                    
+                    // Set up PDF controls
+                    setupPDFControls(pdf);
+                    
+                    // Render first page
+                    await renderPDFPage(pdf, 1, 1);
+                    
+                } catch (error) {
+                    console.error('Error displaying PDF with PDF.js:', error);
+                    // Fallback to blob URL method
+                    if (loadId !== loadGeneration) return;
+                    const blob = new Blob([pdfData], {type: 'application/pdf'});
+                    const blobUrl = URL.createObjectURL(blob);
+                    
+                    preview.innerHTML = `
+                        <div class="stats">PDF - Size: ${(file.size/1024/1024).toFixed(2)} MB • Using fallback viewer</div>
+                        <div class="warning">PDF.js failed to load, using browser's built-in viewer</div>
+                        <embed src="${blobUrl}#toolbar=1&view=FitH" 
+                               type="application/pdf" 
+                               style="width:100%;height:80%">
+                    `;
+                    cleanupFunctions.push(() => URL.revokeObjectURL(blobUrl));
+                }
+                
+            } catch (err) {
+                console.error('Error processing PDF:', err);
+                if (loadId === loadGeneration) preview.innerHTML = `<div class="error">Error processing PDF: ${escapeHtml(err.message || String(err))}</div>`;
+            }
+        }
+
+        function setupPDFControls(pdf) {
+            const container = document.getElementById('pdf-container');
+            
+            // Navigation controls
+            document.getElementById('firstPage').onclick = async () => {
+                if (currentPDFPage > 1) {
+                    currentPDFPage = 1;
+                    await renderPDFPage(pdf, currentPDFPage, currentPDFZoom);
+                }
+            };
+            
+            document.getElementById('prevPage').onclick = async () => {
+                if (currentPDFPage > 1) {
+                    currentPDFPage--;
+                    await renderPDFPage(pdf, currentPDFPage, currentPDFZoom);
+                }
+            };
+            
+            document.getElementById('nextPage').onclick = async () => {
+                if (currentPDFPage < pdf.numPages) {
+                    currentPDFPage++;
+                    await renderPDFPage(pdf, currentPDFPage, currentPDFZoom);
+                }
+            };
+            
+            document.getElementById('lastPage').onclick = async () => {
+                if (currentPDFPage < pdf.numPages) {
+                    currentPDFPage = pdf.numPages;
+                    await renderPDFPage(pdf, currentPDFPage, currentPDFZoom);
+                }
+            };
+            
+            document.getElementById('pageSlider').oninput = (e) => {
+                const newPage = parseInt(e.target.value);
+                if (newPage !== currentPDFPage) {
+                    currentPDFPage = newPage;
+                    renderPDFPage(pdf, currentPDFPage, currentPDFZoom);
+                }
+            };
+            
+            // Zoom controls
+            document.getElementById('zoomOut').onclick = () => {
+                if (currentPDFZoom > 0.25) {
+                    currentPDFZoom = Math.max(0.25, currentPDFZoom - 0.25);
+                    document.getElementById('zoomSelect').value = currentPDFZoom;
+                    renderPDFPage(pdf, currentPDFPage, currentPDFZoom);
+                }
+            };
+            
+            document.getElementById('zoomIn').onclick = () => {
+                if (currentPDFZoom < 3) {
+                    currentPDFZoom = Math.min(3, currentPDFZoom + 0.25);
+                    document.getElementById('zoomSelect').value = currentPDFZoom;
+                    renderPDFPage(pdf, currentPDFPage, currentPDFZoom);
+                }
+            };
+            
+            document.getElementById('zoomSelect').onchange = (e) => {
+                if (e.target.value === 'auto') {
+                    // Fit to width
+                    renderPDFPage(pdf, currentPDFPage, 'auto');
+                } else {
+                    currentPDFZoom = parseFloat(e.target.value);
+                    renderPDFPage(pdf, currentPDFPage, currentPDFZoom);
+                }
+            };
+        }
+
+        async function renderPDFPage(pdf, pageNum, zoom) {
+            const renderId = ++pdfRenderGeneration;
+            const container = document.getElementById('pdf-container');
+            if (!container) return;
+            
+            try {
+                // Get the page
+                const page = await pdf.getPage(pageNum);
+                if (renderId !== pdfRenderGeneration || pdf !== currentPDF) return;
+                
+                // Calculate scale
+                let scale;
+                if (zoom === 'auto') {
+                    // Fit to container width
+                    const containerWidth = container.clientWidth - 40; // Account for padding
+                    const viewport = page.getViewport({ scale: 1 });
+                    scale = containerWidth / viewport.width;
+                } else {
+                    scale = zoom;
+                }
+                
+                // Get viewport with calculated scale
+                const viewport = page.getViewport({ scale: scale });
+                
+                // Create canvas
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                canvas.className = 'pdf-page';
+                
+                // Clear container and add canvas
+                container.innerHTML = '';
+                container.appendChild(canvas);
+                
+                // Render PDF page
+                const renderContext = {
+                    canvasContext: context,
+                    viewport: viewport
+                };
+                
+                await page.render(renderContext).promise;
+                if (renderId !== pdfRenderGeneration || pdf !== currentPDF) return;
+                
+                // Update page info
+                document.getElementById('pageInfo').textContent = `Page: ${pageNum} / ${pdf.numPages}`;
+                document.getElementById('pageSlider').value = pageNum;
+                
+                // Update zoom display if not auto
+                if (zoom !== 'auto') {
+                    const zoomSelect = document.getElementById('zoomSelect');
+                    const zoomValue = zoom.toString();
+                    if (zoomSelect.querySelector(`option[value="${zoomValue}"]`)) {
+                        zoomSelect.value = zoomValue;
+                    }
+                }
+                
+                // Update button states
+                document.getElementById('firstPage').disabled = pageNum <= 1;
+                document.getElementById('prevPage').disabled = pageNum <= 1;
+                document.getElementById('nextPage').disabled = pageNum >= pdf.numPages;
+                document.getElementById('lastPage').disabled = pageNum >= pdf.numPages;
+                
+            } catch (error) {
+                console.error('Error rendering PDF page:', error);
+                if (renderId === pdfRenderGeneration && pdf === currentPDF) container.innerHTML = `<div class="error">Error rendering page ${pageNum}: ${escapeHtml(error.message || String(error))}</div>`;
+            }
+        }
+
+        async function loadCSVWithStreaming(file) {
+            const loadId = loadGeneration;
+            currentStreamingFile = file;
+            const progressId = 'csv-progress';
+            preview.innerHTML = `
+                <div class="info">Loading CSV (${(file.size/1024/1024).toFixed(2)} MB)...</div>
+                <div class="progress-container"><div id="${progressId}" class="progress-bar">0%</div></div>
+                <div class="info" id="csvStatus">Reading and parsing rows…</div>
+            `;
+            const progressBar = document.getElementById(progressId);
+            let headers = null;
+            currentData = [];
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                worker: false,
+                chunkSize: 1024 * 1024,
+                chunk: (results, parser) => {
+                    if (loadId !== loadGeneration) { parser.abort(); return; }
+                    if (!headers && results.meta && results.meta.fields) headers = results.meta.fields;
+                    if (results.errors && results.errors.length) console.warn('CSV parse warnings:', results.errors.slice(0, 10));
+                    if (Array.isArray(results.data)) { for (const row of results.data) currentData.push(row); }
+                    const cursor = results.meta && Number.isFinite(results.meta.cursor) ? results.meta.cursor : 0;
+                    const percent = file.size ? Math.min(99, Math.round(cursor / file.size * 100)) : 0;
+                    const bar = document.getElementById(progressId);
+                    if (bar) { bar.style.width = `${percent}%`; bar.textContent = `${percent}%`; }
+                    const status = document.getElementById('csvStatus');
+                    if (status) status.textContent = `${currentData.length.toLocaleString()} rows parsed…`;
+                },
+                complete: (results) => {
+                    if (loadId !== loadGeneration) return;
+                    if (results && results.errors && results.errors.length) console.warn('CSV parse warnings:', results.errors.slice(0, 20));
+                    if (!headers || !headers.length) {
+                        preview.innerHTML = '<div class="warning">No CSV headers were found. Check that the file contains a header row.</div>';
+                        return;
+                    }
+                    const bar = document.getElementById(progressId);
+                    if (bar) { bar.style.width = '100%'; bar.textContent = '100%'; }
+                    showPaginatedTable(headers, currentData, 'csv');
+                },
+                error: (error) => {
+                    if (loadId === loadGeneration) preview.innerHTML = `<div class="error">Error parsing CSV: ${escapeHtml(error && error.message ? error.message : String(error))}</div>`;
+                }
+            });
+        }
+
+        async function loadJSONWithStreaming(file) {
+            const loadId = loadGeneration;
+            currentStreamingFile = file;
+            preview.innerHTML = `
+                <div class="info">Loading JSON (${(file.size/1024/1024).toFixed(2)} MB)...</div>
+                <div class="loading-container">
+                    <div class="loading"></div>
+                    <div>Parsing JSON data...</div>
+                </div>
+            `;
+            
+            try {
+                const text = await file.text();
+                if (loadId !== loadGeneration) return;
+                const json = JSON.parse(text);
+                
+                if (Array.isArray(json) && json.length > 0 && typeof json[0] === 'object') {
+                    currentData = json;
+                    const keys = [...new Set(json.filter(row => row && typeof row === 'object' && !Array.isArray(row)).flatMap(row => Object.keys(row)))];
+                    if (!keys.length) {
+                        const formatted = JSON.stringify(json, null, 2);
+                        preview.innerHTML = `<pre style="background:#f8f9fa;padding:15px;border-radius:4px;overflow:auto;max-height:80vh;">${escapeHtml(formatted.length > 100000 ? formatted.slice(0, 100000) + '\\n\\n... (display truncated; use Download for the full file)' : formatted)}</pre>`;
+                    } else { showPaginatedTable(keys, json, 'json'); }
+                } else {
+                    // For non-array JSON, show as pretty print
+                    const formatted = JSON.stringify(json, null, 2);
+                    const displayText = formatted.length > 100000 ?
+                        formatted.substring(0, 100000) + '\n\n... (display truncated; use Download for the full file)' :
+                        formatted;
+                    
+                    preview.innerHTML = `
+                        <div class="stats">JSON - Size: ${(file.size/1024/1024).toFixed(2)} MB</div>
+                        <div class="warning">${formatted.length > 100000 ? 'Showing the first 100KB of formatted JSON (use Download for the full file).' : ''}</div>
+                        <pre style="background:#f8f9fa;padding:15px;border-radius:4px;overflow:auto;max-height:80vh;">
+${escapeHtml(displayText)}
+                        </pre>
+                    `;
+                }
+            } catch (jsonError) {
+                if (loadId === loadGeneration) preview.innerHTML = `<div class="error">Invalid JSON: ${escapeHtml(jsonError.message || String(jsonError))}</div>`;
+            }
+        }
+
+        async function loadExcelWithStreaming(file) {
+            const loadId = loadGeneration;
+            currentStreamingFile = file;
+            preview.innerHTML = `
+                <div class="info">Loading Excel file (${(file.size/1024/1024).toFixed(2)} MB)...</div>
+                <div class="loading-container"><div class="loading"></div><div>Reading workbook…</div></div>
+            `;
+            try {
+                if (typeof XLSX === 'undefined') throw new Error('Excel support library did not load. Check your internet connection.');
+                const buf = await file.arrayBuffer();
+                if (loadId !== loadGeneration) return;
+                const wb = XLSX.read(buf, {type: 'array'});
+                if (!wb.SheetNames || !wb.SheetNames.length) {
+                    preview.innerHTML = '<div class="warning">This workbook contains no worksheets.</div>';
+                    return;
+                }
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                if (!ws) { preview.innerHTML = '<div class="warning">The first worksheet could not be read.</div>'; return; }
+                const data = XLSX.utils.sheet_to_json(ws, {header: 1, defval: ''});
+                if (!data.length || !data[0] || !data[0].length) {
+                    preview.innerHTML = '<div class="warning">Excel file is empty or has no header row.</div>';
+                    return;
+                }
+                const headers = data[0].map((h, i) => String(h === '' ? `Column ${i + 1}` : h));
+                const rows = data.slice(1).map(r => {
+                    const obj = {}; headers.forEach((h, i) => { obj[h] = r[i] === undefined ? '' : r[i]; }); return obj;
+                });
+                if (loadId !== loadGeneration) return;
+                currentData = rows;
+                showPaginatedTable(headers, rows, 'excel');
+            } catch (error) {
+                if (loadId === loadGeneration) preview.innerHTML = `<div class="error">Error reading Excel file: ${escapeHtml(error.message || String(error))}</div>`;
+            }
+        }
+
+        function showPaginatedTable(headers, data, fileType) {
+            if (!headers || headers.length === 0) {
+                preview.innerHTML = '<div class="warning">No headers found</div>';
+                return;
+            }
+            
+            currentData = data;
+            totalPages = Math.ceil(data.length / ROWS_PER_PAGE);
+            currentPage = 1;
+            
+            // Calculate display data for current page
+            const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
+            const endIndex = Math.min(startIndex + ROWS_PER_PAGE, data.length);
+            const pageData = data.slice(startIndex, endIndex);
+            
+            const tableHtml = makeTable(headers, pageData);
+            
+            // Create page controls
+            const pageControls = `
+                <div class="controls-row">
+                    <div class="page-info">
+                        Showing ${startIndex + 1}-${endIndex} of ${data.length} rows 
+                        (Page ${currentPage} of ${totalPages})
+                    </div>
+                    <div class="page-controls">
+                        <button id="firstPageBtn" class="page-btn" ${currentPage === 1 ? 'disabled' : ''}>⇤ First</button>
+                        <button id="prevPageBtn" class="page-btn" ${currentPage === 1 ? 'disabled' : ''}>← Previous</button>
+                        <button id="nextPageBtn" class="page-btn" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>
+                        <button id="lastPageBtn" class="page-btn" ${currentPage === totalPages ? 'disabled' : ''}>Last ⇥</button>
+                    </div>
+                </div>
+            `;
+            
+            preview.innerHTML = `
+                <div class="stats">
+                    ${data.length} rows × ${headers.length} columns
+                    ${fileType === 'excel' ? `• Sheets: ${currentStreamingFile ? 'Loaded' : 'Processing'}` : ''}
+                </div>
+                ${pageControls}
+                ${tableHtml}
+                ${pageControls}
+            `;
+            
+            // Add event listeners for pagination
+            setupPaginationControls(headers);
+        }
+
+        function setupPaginationControls(headers) {
+            document.getElementById('firstPageBtn')?.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage = 1;
+                    updatePaginatedTable(headers);
+                }
+            });
+            
+            document.getElementById('prevPageBtn')?.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    updatePaginatedTable(headers);
+                }
+            });
+            
+            document.getElementById('nextPageBtn')?.addEventListener('click', () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    updatePaginatedTable(headers);
+                }
+            });
+            
+            document.getElementById('lastPageBtn')?.addEventListener('click', () => {
+                if (currentPage < totalPages) {
+                    currentPage = totalPages;
+                    updatePaginatedTable(headers);
+                }
+            });
+        }
+
+        function updatePaginatedTable(headers) {
+            if (!headers || !currentData) return;
+            
+            const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
+            const endIndex = Math.min(startIndex + ROWS_PER_PAGE, currentData.length);
+            const pageData = currentData.slice(startIndex, endIndex);
+            
+            const tableHtml = makeTable(headers, pageData);
+            
+            // Update the table and controls
+            const pageControls = `
+                <div class="controls-row">
+                    <div class="page-info">
+                        Showing ${startIndex + 1}-${endIndex} of ${currentData.length} rows 
+                        (Page ${currentPage} of ${totalPages})
+                    </div>
+                    <div class="page-controls">
+                        <button id="firstPageBtn" class="page-btn" ${currentPage === 1 ? 'disabled' : ''}>⇤ First</button>
+                        <button id="prevPageBtn" class="page-btn" ${currentPage === 1 ? 'disabled' : ''}>← Previous</button>
+                        <button id="nextPageBtn" class="page-btn" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>
+                        <button id="lastPageBtn" class="page-btn" ${currentPage === totalPages ? 'disabled' : ''}>Last ⇥</button>
+                    </div>
+                </div>
+            `;
+            
+            preview.innerHTML = `
+                <div class="stats">
+                    ${currentData.length} rows × ${headers.length} columns
+                </div>
+                ${pageControls}
+                ${tableHtml}
+                ${pageControls}
+            `;
+            
+            // Re-attach event listeners
+            setupPaginationControls(headers);
+        }
+
+        function makeTable(headers, data) {
+            let html = '<div style="overflow:auto;">';
+            html += '<table><thead><tr>';
+            headers.forEach(h => html += `<th>${escapeHtml(String(h))}</th>`);
+            html += '</tr></thead><tbody>';
+            
+            data.forEach(row => {
+                html += '<tr>';
+                headers.forEach(h => {
+                    const cellValue = row && row[h] !== undefined ? String(row[h]) : '';
+                    html += `<td title="${escapeHtml(cellValue)}">${escapeHtml(cellValue)}</td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table></div>';
+            
+            return html;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function cleanupOldResources() {
+            // Clean up blob URLs
+            cleanupFunctions.forEach(cleanup => {
+                try {
+                    cleanup();
+                } catch (e) {
+                    console.warn('Error cleaning up resource:', e);
+                }
+            });
+            cleanupFunctions = [];
+            
+            // Clean up PDF.js
+            if (currentPDF) {
+                try {
+                    currentPDF.destroy();
+                } catch (e) {
+                    console.warn('Error cleaning up PDF:', e);
+                }
+                currentPDF = null;
+            }
+            
+            currentStreamingFile = null;
+        }
+
+        // Download button handler
+        document.getElementById('downloadBtn').onclick = async () => {
+            if (!selected) return;
+            const path = getPath(selected);
+            const file = files.get(path);
+            if (file) {
+                const url = URL.createObjectURL(file);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 100);
+            }
+        };
+
+        // Search functionality: the two boxes share one filter, so keep
+        // their text in sync instead of letting one go stale.
+        searchInput.addEventListener('input', (e) => {
+            currentSearch = e.target.value;
+            if (treeSearchInput.value !== currentSearch) treeSearchInput.value = currentSearch;
+            filterTree();
+        });
+
+        // Search functionality for tree search
+        treeSearchInput.addEventListener('input', (e) => {
+            currentSearch = e.target.value;
+            if (searchInput.value !== currentSearch) searchInput.value = currentSearch;
+            filterTree();
+        });
+
+        // Keyboard navigation
+        // Improvement: don't hijack arrow keys while typing in search/filter boxes;
+        // ←/→ now step through files (matching the header buttons) and Enter opens.
+        document.addEventListener('keydown', (e) => {
+            const t = e.target;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable || t.tagName === 'BUTTON' || t.tagName === 'A')) return;
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (e.key === 'ArrowLeft') { e.preventDefault(); stepFile(-1); return; }
+            if (e.key === 'ArrowRight') { e.preventDefault(); stepFile(1); return; }
+            // Microsoft version fix: Up/Down used to stop dead on folder rows
+            // (folders have no file, so nothing happened). Step through
+            // visible files only, skipping folders entirely.
+            switch(e.key) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    stepFile(-1);
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    stepFile(1);
+                    break;
+                case 'Enter': {
+                    e.preventDefault();
+                    const el = document.activeElement;
+                    if (!el) break;
+                    if (el.dataset && el.dataset.path) {
+                        const file = files.get(el.dataset.path);
+                        if (file) selectFile(el, file);
+                    } else if (el.dataset && el.dataset.folder) {
+                        const ul = el.querySelector('ul');
+                        if (ul) toggleFolder(el, ul);
+                    }
+                    break;
+                }
+            }
+        });
+
+        /* Improvement: prev/next file navigation through the visible (filtered) list */
+        function visibleFileItems() {
+            return Array.from(tree.querySelectorAll('li:not([style*="display: none"])'))
+                        .filter(li => files.has(li.dataset.path));
+        }
+        function stepFile(dir) {
+            const items = visibleFileItems();
+            if (!items.length) return;
+            let idx = selected ? items.indexOf(selected) : -1;
+            idx = Math.min(items.length - 1, Math.max(0, idx + (idx < 0 ? 0 : dir)));
+            const li = items[idx];
+            const file = files.get(li.dataset.path);
+            if (file) selectFile(li, file);
+        }
+        document.getElementById('prevFileBtn').onclick = () => stepFile(-1);
+        document.getElementById('nextFileBtn').onclick = () => stepFile(1);
+
+        function getPath(li) {
+            const parts = [];
+            let curr = li;
+            while (curr && curr !== tree) {
+                const span = curr.querySelector(':scope > span');
+                if (span) parts.unshift(span.textContent);
+                curr = curr.parentElement;
+                if (curr && curr.tagName === 'UL') curr = curr.parentElement;
+            }
+            return parts.join('/');
+        }
+
+        // Initialize
+        initFileTypeFilters();
+        initFilterButtons();
+
+        /* Improvement: resizable sidebar/preview divider, remembered across visits.
+           Colors follow the original palette: idle #e0e0e0, active #0078d4. */
+        (function initPaneResizer(){
+            const resizer = document.getElementById('paneResizer');
+            const sidebar = document.getElementById('sidebar');
+            try {
+                const saved = localStorage.getItem('fn-sidebar-width');
+                if (saved) sidebar.style.width = saved;
+            } catch (_) {}
+            let dragging = false;
+            resizer.addEventListener('pointerdown', e => {
+                dragging = true;
+                resizer.classList.add('dragging');
+                resizer.setPointerCapture(e.pointerId);
+                document.body.style.userSelect = 'none';
+            });
+            resizer.addEventListener('pointermove', e => {
+                if (!dragging) return;
+                const containerRect = document.getElementById('container').getBoundingClientRect();
+                const w = Math.min(Math.max(e.clientX - containerRect.left, 200), containerRect.width * 0.75);
+                sidebar.style.width = w + 'px';
+            });
+            const endDrag = e => {
+                if (!dragging) return;
+                dragging = false;
+                resizer.classList.remove('dragging');
+                document.body.style.userSelect = '';
+                try { localStorage.setItem('fn-sidebar-width', sidebar.style.width); } catch (_) {}
+            };
+            resizer.addEventListener('pointerup', endDrag);
+            resizer.addEventListener('pointercancel', endDrag);
+        })();
+
+        // Improvement: warn up front (instead of failing silently) if a CDN
+        // library didn't load — e.g. when the page is opened offline.
+        (function checkLibraries(){
+            const missing = [];
+            if (typeof Papa === 'undefined') missing.push('PapaParse (CSV)');
+            if (typeof XLSX === 'undefined') missing.push('SheetJS (Excel)');
+            if (typeof pdfjsLib === 'undefined') missing.push('PDF.js');
+            if (!missing.length) return;
+            const warn = document.getElementById('libWarn');
+            warn.style.display = 'block';
+            warn.textContent = '⚠️ Could not load ' + missing.join(', ') +
+                '. Connect to the internet and reload to enable those preview types — ' +
+                'image, HTML and JSON previews still work offline.';
+        })();
+
+        console.log('Script loaded successfully');
+    </script>
+</body>
+</html>

@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Professional Word</title>
+<style>
+:root{--wp-margin:1in}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f2f0eb;color:#1a1a1a;font-size:16px}
+header{max-width:920px;margin:0 auto;padding:18px 16px 0}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:#5b5752;font-size:15px;margin:0 0 14px}
+.toolbar{max-width:920px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar button,.toolbar input[type=text],.toolbar select{font-size:16px;padding:9px 12px;border:1px solid #c9c4bc;border-radius:8px;background:#fff;color:#1a1a1a}
+.toolbar button{cursor:pointer}
+.toolbar button:hover{background:#eef2ff}
+.toolbar input[type=text]{width:190px}
+.toolbar label{font-size:15px;color:#5b5752}
+.toolbar input[type=number]{font-size:16px;padding:9px 6px;border:1px solid #c9c4bc;border-radius:8px;width:54px}
+#wpBody{width:8.5in;max-width:calc(100vw - 32px);margin:16px auto;background:#fff;color:#1a1a1a;border:1px solid #c9c4bc;border-radius:4px;box-shadow:0 2px 12px rgba(0,0,0,0.15);padding:var(--wp-margin);min-height:11in;overflow:auto;font-family:Calibri,Arial,sans-serif;font-size:16px;line-height:1.15;box-sizing:border-box}
+#wpBody table{border-collapse:collapse;width:100%;margin:8px 0}
+#wpHeader,#wpFooter{width:6.5in;max-width:calc(100vw - 32px);margin:8px auto;background:#fff;color:#1a1a1a;border:1px dashed #c9c4bc;border-radius:10px;padding:12px 0;min-height:70px;overflow:auto;font-family:Calibri,Arial,sans-serif;font-size:14px;line-height:1.15;box-sizing:border-box}
+.hf-label{max-width:920px;margin:16px auto 0;padding:0 16px;color:#5b5752;font-size:14px;font-weight:600}
+#wpBody td,#wpBody th{border:1px solid #999;padding:6px 8px}
+.wp-pagebreak{display:block;background:#e8e5df;border-top:24px solid #e8e5df;border-bottom:24px solid #e8e5df;margin:24px 0;padding:8px 0;text-align:center;color:#666;font-size:13px;font-weight:600;font-family:system-ui,-apple-system,sans-serif;box-shadow:inset 0 2px 6px rgba(0,0,0,0.08), inset 0 -2px 6px rgba(0,0,0,0.08);cursor:default}
+#status,#wpNote,#wpCounts{max-width:920px;margin:8px auto;padding:0 16px;color:#5b5752;font-size:15px}
+.note{max-width:920px;margin:12px auto 24px;padding:0 16px;color:#5b5752;font-size:14px}
+
+body[data-theme="dark"]{background:#1e1e1e;color:#eee}
+body[data-theme="dark"] #wpBody,body[data-theme="dark"] #wpHeader,body[data-theme="dark"] #wpFooter{background:#252525;color:#eee;border-color:#444}
+body[data-theme="sepia"]{background:#f4ecd8;color:#2b2118}
+body[data-theme="sepia"] #wpBody,body[data-theme="sepia"] #wpHeader,body[data-theme="sepia"] #wpFooter{background:#fdf6e3;color:#2b2118}
+body[data-theme="contrast"]{background:#000;color:#fff}
+body[data-theme="contrast"] #wpBody,body[data-theme="contrast"] #wpHeader,body[data-theme="contrast"] #wpFooter{background:#000;color:#fff;border-color:#fff}
+body[data-size="S"] #wpBody{font-size:14px} body[data-size="M"] #wpBody{font-size:16px} body[data-size="L"] #wpBody{font-size:18px} body[data-size="XL"] #wpBody{font-size:20px}
+#wpBody blockquote{border-left:4px solid #888;margin:12px 0;padding:6px 12px;color:#444}
+body[data-theme="dark"] #wpBody blockquote{color:#ccc}
+#wpBody ins{background:#d4edda;text-decoration:underline} #wpBody del{background:#f8d7da;color:#666}
+.pw-comment{background:#fff3b0;border-bottom:2px dotted #b58900}
+.pw-panel{max-width:920px;margin:12px auto;padding:12px 16px;background:#fff;border:1px solid #c9c4bc;border-radius:10px}
+body[data-theme="dark"] .pw-panel{background:#252525;border-color:#444}
+.pw-panel h2{font-size:17px;margin:0 0 8px}
+button:focus-visible,input:focus-visible,select:focus-visible,[contenteditable]:focus-visible{outline:3px solid #005fcc;outline-offset:2px}
+@media print{ .pw-panel,.pw-toolbar-row{display:none !important} }
+@media (max-width:900px){ #wpBody{padding:48px 24px;min-height:auto} #wpHeader,#wpFooter{width:auto;padding:12px 16px} }
+@media print{
+  header,.toolbar,#status,#wpNote,#wpCounts,.note,.hf-label{display:none !important}
+  #wpHeader,#wpFooter{border:none;width:auto;max-width:none;margin:0;padding:0;display:block !important}
+  #wpBody{border:none;box-shadow:none;width:auto;max-width:none;margin:0;padding:0 !important;min-height:auto}
+  .wp-pagebreak{page-break-after:always;border:none !important;background:none !important;box-shadow:none !important;padding:0;margin:0;height:0;overflow:hidden;color:transparent}
+}
+</style>
+<style id="wpPageStyle">@page{size:Letter;margin:1in}</style>
+</head>
+<body>
+<header><h1>Professional Word</h1><p class="sub">A minimal workspace for writing. Your work saves automatically on this device. The original file is never overwritten. Press Ctrl+K, or tap Search commands, to find any command. Review and layout tools stay hidden until you open them.</p></header>
+<div class="toolbar">
+  <input type="text" id="wpName" value="untitled.docx">
+  <button id="wpNew">New</button>
+  <button id="wpOpenFile">📂 Open .docx…</button><input type="file" id="wpOpenFileInput" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+  <button id="wpDownload">💾 Download .docx</button>
+  <button id="wpPrint">🖨️ Print</button>
+  <button id="wpPaletteBtn">Search commands (Ctrl+K)</button>
+  <button id="wpInsertPageBtn">Insert page</button>
+  <button id="wpDeletePageBtn">Delete page</button>
+  <span id="wpPageIndicator" style="font-size:15px;color:#5b5752">Page 1 of 1</span>
+  <span id="pwSaveStatus" role="status" aria-live="polite" style="font-size:15px;color:#5b5752">Saved locally</span>
+</div>
+<div class="toolbar pw-toolbar-row" style="margin-top:8px">
+  <button id="pwOutlineBtn" aria-expanded="false">Outline</button>
+  <button id="pwReviewBtn" aria-expanded="false">Review</button>
+  <button id="pwLayoutBtn" aria-expanded="false">Layout</button>
+  <button id="pwFindBtn" aria-expanded="false">Find</button>
+  <button id="pwHistoryBtn" aria-expanded="false">History</button>
+  <button id="pwSettingsBtn" aria-expanded="false">Settings</button>
+  <button id="pwSaveVersionBtn">Save version</button>
+  <button id="pwTplBtn" aria-expanded="false">Templates</button>
+</div>
+<div class="toolbar" style="margin-top:8px">
+  <button data-wpfmt="undo" title="Undo">↩ Undo</button>
+  <button data-wpfmt="redo" title="Redo">↪ Redo</button>
+  <button data-wpfmt="bold" title="Bold"><b>B</b></button>
+  <button data-wpfmt="italic" title="Italic"><i>I</i></button>
+  <button data-wpfmt="underline" title="Underline"><u>U</u></button>
+  <button data-wpfmt="strikeThrough" title="Strikethrough"><s>S</s></button>
+  <button data-wpfmt="h1" title="Heading 1">H1</button>
+  <button data-wpfmt="h2" title="Heading 2">H2</button>
+  <button data-wpfmt="p" title="Normal text">¶</button>
+  <button id="pwLinkBtn" title="Insert link">Link</button>
+  <button id="pwQuoteBtn" title="Quote">Quote</button>
+  <button data-wpfmt="ul" title="Bullet list">• List</button>
+  <button data-wpfmt="ol" title="Numbered list">1. List</button>
+  <button data-wpfmt="justifyLeft" title="Align left">Left</button>
+  <button data-wpfmt="justifyCenter" title="Align center">Center</button>
+  <button data-wpfmt="justifyRight" title="Align right">Right</button>
+  <button data-wpfmt="justifyFull" title="Justify">Justify</button>
+  <button id="wpClearFmt" title="Clear formatting">Clear format</button>
+</div>
+<div class="toolbar" style="margin-top:8px">
+  <select id="wpFont" title="Font">
+    <option value="">Font</option>
+    <option>Arial</option><option>Calibri</option><option>Times New Roman</option><option>Georgia</option><option>Verdana</option><option>Courier New</option>
+  </select>
+  <select id="wpSize" title="Font size">
+    <option value="">Size</option>
+    <option value="1">8 pt</option><option value="2">10 pt</option><option value="3">12 pt</option><option value="4">14 pt</option><option value="5">18 pt</option><option value="6">24 pt</option><option value="7">36 pt</option>
+  </select>
+  <label>Text color <input type="color" id="wpColor" value="#000000"></label>
+  <label>Highlight <input type="color" id="wpHilite" value="#ffff00"></label>
+  <label>Line spacing <select id="wpLineSpacing">
+    <option value="">Spacing</option><option value="1">Single</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2">Double</option>
+  </select></label>
+  <button id="wpInsDate">Insert date</button>
+</div>
+<div class="toolbar pw-panel" id="pwFindPanel" hidden style="margin-top:8px">
+  <input type="text" id="wpFind" placeholder="Find" style="width:150px">
+  <input type="text" id="wpReplace" placeholder="Replace with" style="width:150px">
+  <button id="wpFindNext">Find next</button>
+  <button id="wpReplaceOne">Replace</button>
+  <button id="wpReplaceAll">Replace all</button>
+  <span id="wpFindMsg"></span>
+</div>
+<div class="toolbar" style="margin-top:8px" id="pwTplBar" hidden>
+  <span>Templates (small set only):</span>
+  <button data-wptpl="letter">Business letter</button>
+  <button data-wptpl="memo">Memo</button>
+  <button data-wptpl="invoice">Invoice</button>
+  <button data-wptpl="meeting">Meeting notes</button>
+</div>
+<div class="toolbar" style="margin-top:8px">
+  <span>Lists:</span>
+  <button id="wpListLetter" title="Letter list (a. b. c.)">a. List</button>
+  <button id="wpListRoman" title="Roman list (i. ii. iii.)">i. List</button>
+  <button id="wpChecklist" title="Insert checklist">Checklist</button>
+  <button id="wpIndent" title="Indent / nest list item">Indent</button>
+  <button id="wpOutdent" title="Outdent list item">Outdent</button>
+</div>
+<div class="toolbar" style="margin-top:8px">
+  <span>Table</span>
+  <input type="number" id="wpTblRows" value="3" min="1" max="20" title="Table rows">
+  <span>×</span>
+  <input type="number" id="wpTblCols" value="3" min="1" max="10" title="Table columns">
+  <button id="wpInsTable" title="Insert table at cursor">Insert table</button>
+  <span id="wpCounts"></span>
+</div>
+
+<div id="pwRecovery" class="pw-panel" hidden role="alert"><strong>Recovered draft.</strong> <span id="pwRecoveryText"></span> <button id="pwKeepDraft">Keep recovered draft</button> <button id="pwDiscardDraft">Discard it</button></div>
+<nav id="pwOutlinePanel" class="pw-panel" hidden aria-label="Document outline"><h2>Outline</h2><div id="pwOutlineList"></div><p style="color:#666;font-size:14px">Headings in your document appear here. Select a heading to jump to it.</p></nav>
+<section id="pwReviewPanel" class="pw-panel" hidden aria-label="Review"><h2>Review</h2>
+<p style="font-size:14px;color:#555">Review mode is manual and visible: mark a selection, then accept or reject it. Nothing is rewritten silently.</p>
+<label><input type="checkbox" id="pwTrack"> Tracked changes on (mark selections below)</label><br>
+<button id="pwMarkIns">Mark as insertion</button> <button id="pwMarkDel">Mark as deletion</button>
+<button id="pwAcceptAll">Accept all</button> <button id="pwRejectAll">Reject all</button>
+<div style="margin-top:10px"><input type="text" id="pwCommentText" placeholder="Comment on the selected text" style="width:280px;padding:9px;border:1px solid #ccc;border-radius:8px"><button id="pwAddCommentBtn">Add comment</button></div>
+<div id="pwCommentList" style="margin-top:10px"></div></section>
+<section id="pwLayoutPanel" class="pw-panel" hidden aria-label="Page layout"><h2>Page layout</h2>
+<p style="font-size:14px;color:#555">Letter page, print preview is Print (choose Save as PDF in the print dialog). Header and footer repeat in Word; in browser print they appear once, where they sit.</p>
+<button id="pwPrintPreviewBtn">Print preview / PDF</button>
+<label style="margin-left:8px">Margins <select id="pwMarginSel"><option value="1">Normal (1 in)</option><option value="0.5">Narrow (0.5 in)</option><option value="1.5">Wide (1.5 in)</option></select></label>
+</section>
+<section id="pwHistoryPanel" class="pw-panel" hidden aria-label="Version history"><h2>Version history</h2><p style="font-size:14px;color:#555">Versions save on this device only, up to 20. Restoring replaces the current document — save a version first if you want to keep it.</p><div id="pwHistoryList"></div></section>
+<section id="pwSettingsPanel" class="pw-panel" hidden aria-label="Settings"><h2>Settings</h2>
+<label>Text size <select id="pwSizeSel"><option value="S">Small</option><option value="M" selected>Medium</option><option value="L">Large</option><option value="XL">Extra large</option></select></label>
+<label style="margin-left:10px">Theme <select id="pwThemeSel"><option value="light">Light</option><option value="dark">Dark</option><option value="sepia">Sepia</option><option value="contrast">High contrast</option></select></label><br><br>
+<label><input type="checkbox" id="pwSpellChk" checked> Browser spelling check on</label><br>
+<label>Custom dictionary — add a word to ignore in basic checks: <input type="text" id="pwDictWord" placeholder="word" style="padding:8px;border:1px solid #ccc;border-radius:8px"><button id="pwDictAdd">Add word</button></label><div id="pwDictList" style="margin-top:8px"></div>
+<button id="pwBasicCheckBtn" style="margin-top:10px">Run basic checks</button><div id="pwCheckList" style="margin-top:8px"></div>
+<p style="font-size:14px;color:#555">Basic checks look only for repeated words and double spaces. They are not a full grammar checker.</p>
+<hr>
+<label><input type="checkbox" id="pwCloudChk"> Cloud sync (optional)</label><p id="pwCloudNote" style="font-size:14px;color:#555">Off by default. No account is connected in this file, so documents stay on this device even if this is turned on. Connect an account before relying on sync.</p>
+<label><input type="checkbox" id="pwAiChk"> AI suggestions (optional, selection only)</label><p style="font-size:14px;color:#555">Off by default. When on, suggestions would appear as a proposal for you to approve — never as a silent rewrite, and never as a persistent chatbot sidebar. No AI service is connected in this file, so turning this on does not rewrite anything.</p>
+<button id="pwAiSuggestBtn">Suggest for selection</button><div id="pwAiNote" style="margin-top:8px"></div>
+<hr>
+<p style="font-size:14px">Export: <button id="pwExportTxt">Plain text (.txt)</button> <button id="pwExportMd">Markdown (.md)</button> <button id="pwExportPdf">PDF (via Print)</button> <button id="pwImportBtn">Open .txt / .md…</button><input type="file" id="pwImportInput" accept=".txt,.md,text/plain,text/markdown" hidden></p>
+<div id="pwExportWarn" hidden style="border:1px solid #c9a227;background:#fff8dc;padding:10px;border-radius:8px"><strong>Formatting will be lost in this export:</strong><div id="pwExportWarnList"></div><button id="pwExportConfirm">Download anyway</button> <button id="pwExportCancel">Cancel</button></div>
+<p style="font-size:14px;color:#555">Keyboard: Ctrl/Cmd+K command search, Ctrl/Cmd+B bold, Ctrl/Cmd+I italic, Ctrl/Cmd+Z undo. All controls have visible focus and screen-reader labels where they need them.</p>
+</section>
+<div class="hf-label pw-layout-el" style="display:none">Header &mdash; repeats at the top of every page in Word</div>
+<div id="wpHeader" class="pw-layout-el" style="display:none" contenteditable="true" spellcheck="true"><p></p></div>
+<div id="wpBody" contenteditable="true" spellcheck="true"><p></p></div>
+<div class="hf-label pw-layout-el" style="display:none">Footer &mdash; repeats at the bottom of every page in Word</div>
+<div id="wpFooter" class="pw-layout-el" style="display:none" contenteditable="true" spellcheck="true"><p></p></div>
+<div class="toolbar pw-layout-el" style="margin-top:8px;display:none">
+  <label><input type="checkbox" id="wpPageNum"> Page numbers in footer</label>
+  <label>Position <select id="wpPagePos"><option value="center">Center</option><option value="right">Right</option><option value="left">Left</option></select></label>
+</div>
+<div id="wpNote"></div>
+<div id="status"></div>
+<p class="note">Professional Word: local-first. Drafts autosave in this browser only, with a recovered draft shown after an interrupted session and up to 20 versions on this device. Pictures and tables in an opened file are simplified on save. Cloud sync and AI are optional and not connected in this file — nothing is uploaded or rewritten silently. PDF export is via Print → Save as PDF.</p>
+<div id="wpPalette" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:flex-start;justify-content:center;padding-top:12vh">
+  <div style="background:#fff;border-radius:12px;width:min(560px,92vw);box-shadow:0 20px 60px rgba(0,0,0,0.3);padding:12px">
+    <input type="text" id="wpPaletteInput" placeholder="Search commands… try bold, page, margins, template…" style="width:100%;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box">
+    <div id="wpPaletteList" style="max-height:50vh;overflow:auto;margin-top:8px"></div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+function setStatus(s){ $("status").textContent=s; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let docUrls=[];
+function localName(el){ return el.localName || (el.tagName||"").split(":").pop(); }
+function childEls(el, name){ return [...el.children].filter(c=>localName(c)===name); }
+function firstChild(el, name){ return childEls(el, name)[0]||null; }
+function attrOf(el, name){ if(!el||!el.attributes) return null; for(const a of el.attributes){ if(a.localName===name||a.name===name) return a.value; } return null; }
+async function docZipImageUrl(zip, target){
+  try{
+    const bytes=await zip.getBytes(target); if(!bytes) return null;
+    const u=URL.createObjectURL(new Blob([bytes])); docUrls.push(u); return u;
+  }catch(e){ return null; }
+}
+
+function docxHeadingLevel(styleVal, styleNames){
+  if(!styleVal) return 0;
+  const s=styleVal.toLowerCase().replace(/[^a-z0-9]/g,"");
+  let m=/^heading(\d)$/.exec(s); if(m) return Math.min(6, +m[1]);
+  if(s==="heading"||s==="title") return 1;
+  if(s==="subtitle") return 2;
+  const nm=(styleNames.get(styleVal)||"").toLowerCase();
+  m=/heading\s*(\d)/.exec(nm); if(m) return Math.min(6, +m[1]);
+  return 0;
+}
+async function docxRunHtml(run, ctx){
+  let html="", tags=[];
+  const rPr=firstChild(run, "rPr");
+  if(rPr){
+    if(firstChild(rPr, "b")) tags.push("strong");
+    if(firstChild(rPr, "i")) tags.push("em");
+    if(firstChild(rPr, "u")) tags.push("u");
+    if(firstChild(rPr, "strike")) tags.push("s");
+    const col=firstChild(rPr, "color"); const cv=col? attrOf(col, "val"):null;
+    if(cv && cv!=="auto") tags.push('span style="color:#'+escapeHtml(cv)+'"');
+  }
+  for(const ch of run.children){
+    const ln=localName(ch);
+    if(ln==="t") html+=escapeHtml(ch.textContent);
+    else if(ln==="tab") html+="&nbsp;&nbsp;&nbsp;&nbsp;";
+    else if(ln==="br"||ln==="cr") html+="<br>";
+    else if(ln==="drawing"){
+      const blip=byTag(ch, "blip")[0]; const rid=blip? attrOf(blip, "embed"):null;
+      const target=rid? ctx.rels.get(rid):null;
+      if(target){ const u=await docZipImageUrl(ctx.zip, target); if(u) html+='<img src="'+u+'" alt="">'; }
+    } else if(ln==="pict"){
+      const im=byTag(ch, "imagedata")[0]; const rid=im? attrOf(im, "id"):null;
+      const target=rid? ctx.rels.get(rid):null;
+      if(target){ const u=await docZipImageUrl(ctx.zip, target); if(u) html+='<img src="'+u+'" alt="">'; }
+    }
+  }
+  for(let i=tags.length-1;i>=0;i--){ const t=tags[i], name=t.split(" ")[0]; html="<"+t+">"+html+"</"+name+">"; }
+  return html;
+}
+async function docxParaInner(p, ctx){
+  let html="";
+  for(const ch of p.children){
+    const ln=localName(ch);
+    if(ln==="r") html+=await docxRunHtml(ch, ctx);
+    else if(ln==="hyperlink"){
+      const rid=attrOf(ch, "id"); const target=rid? ctx.rels.get(rid):null;
+      let inner=""; for(const r of childEls(ch, "r")) inner+=await docxRunHtml(r, ctx);
+      html+= target? '<a href="'+escapeHtml(target)+'" target="_blank" rel="noopener">'+inner+'</a>' : inner;
+    } else if(ln==="smartTag"||ln==="ins"||ln==="sdt"){
+      const innerEl=firstChild(ch, "sdtContent");
+      const scope=innerEl||ch;
+      for(const r of childEls(scope, "r")) html+=await docxRunHtml(r, ctx);
+      for(const h of childEls(scope, "hyperlink")){ let inner=""; for(const r of childEls(h, "r")) inner+=await docxRunHtml(r, ctx); html+=inner; }
+    }
+    /* w:del (deleted text) is deliberately skipped */
+  }
+  return html;
+}
+
+async function unzipToMap(buf){
+  const dv=new DataView(buf); const u8=new Uint8Array(buf); const dec=new TextDecoder();
+  let eocd=-1; const start=Math.max(0, u8.length-65558);
+  for(let i=u8.length-22;i>=start;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error("not a valid spreadsheet file");
+  const count=dv.getUint16(eocd+10,true); let off=dv.getUint32(eocd+16,true);
+  const entries=new Map();
+  for(let n=0;n<count;n++){
+    if(dv.getUint32(off,true)!==0x02014b50) break;
+    const method=dv.getUint16(off+10,true);
+    const compSize=dv.getUint32(off+20,true);
+    const size=dv.getUint32(off+24,true);
+    const nameLen=dv.getUint16(off+28,true), extraLen=dv.getUint16(off+30,true), commentLen=dv.getUint16(off+32,true);
+    const lho=dv.getUint32(off+42,true);
+    const name=dec.decode(u8.subarray(off+46, off+46+nameLen));
+    const dataStart=lho+30+dv.getUint16(lho+26,true)+dv.getUint16(lho+28,true);
+    entries.set(name, {method, size, comp:u8.subarray(dataStart, dataStart+compSize)});
+    off+=46+nameLen+extraLen+commentLen;
+  }
+  async function getBytes(name){
+    const e=entries.get(name); if(!e) return null;
+    if(e.method===0) return e.comp.slice();
+    if(e.method!==8) throw new Error("unsupported compression in this file");
+    if(typeof DecompressionStream==="undefined") throw new Error("this browser cannot unzip spreadsheet files");
+    const stream=new Blob([e.comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  return { has:n=>entries.has(n), names:()=>[...entries.keys()],
+           list:()=>[...entries.entries()].map(([name,e])=>({name, size:e.size, method:e.method})),
+           getBytes, getText: async n=>{ const b=await getBytes(n); return b? dec.decode(b):null; } };
+}
+
+function parseXml(text, what){
+  const doc=new DOMParser().parseFromString(text, "application/xml");
+  if(doc.getElementsByTagName("parsererror").length) throw new Error("could not read "+what);
+  return doc;
+}
+function byTag(root, name){
+  let els=root.getElementsByTagName(name);
+  if(!els.length && root.getElementsByTagNameNS) els=root.getElementsByTagNameNS("*", name);
+  return [...els];
+}
+
+function downloadBlob(blob, name){
+  const u=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u), 8000);
+}
+
+const CRC_TABLE=(()=>{ const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC_TABLE[(c^u8[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function dosDateTime(d){ const dt=(d instanceof Date? d:new Date(d||Date.now()));
+  return { time:((dt.getHours()&31)<<11)|((dt.getMinutes()&63)<<5)|((dt.getSeconds()>>1)&31),
+           date:(((Math.max(1980,dt.getFullYear())-1980)&127)<<9)|(((dt.getMonth()+1)&15)<<5)|(dt.getDate()&31) }; }
+async function buildZipBlob(entries){
+  const enc=new TextEncoder(); const parts=[]; const central=[]; let offset=0;
+  for(const en of entries){
+    const data=new Uint8Array(await en.file.arrayBuffer());
+    const nameBytes=enc.encode(en.name.replace(/\\/g,"/"));
+    const crc=crc32(data); const {time,date}=dosDateTime(en.date);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true);
+    lh.setUint16(8,0,true); lh.setUint16(10,time,true); lh.setUint16(12,date,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,data.length,true); lh.setUint32(22,data.length,true);
+    lh.setUint16(26,nameBytes.length,true); lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer), nameBytes, data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true);
+    ch.setUint16(10,0,true); ch.setUint16(12,time,true); ch.setUint16(14,date,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,data.length,true); ch.setUint32(24,data.length,true);
+    ch.setUint16(28,nameBytes.length,true); ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer), nameBytes);
+    offset+=30+nameBytes.length+data.length;
+  }
+  let centralSize=0; central.forEach(p=>centralSize+=p.length);
+  const eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true);
+  eo.setUint16(8,entries.length,true); eo.setUint16(10,entries.length,true);
+  eo.setUint32(12,centralSize,true); eo.setUint32(16,offset,true);
+  return new Blob([...parts, ...central, new Uint8Array(eo.buffer)], {type:"application/zip"});
+}
+
+/* ============ Word Processor (basic .docx editor) ============
+   Reads .docx with the app's own docx reader (headings, lists, bold/italic/
+   underline kept; pictures and tables are simplified, never silently kept
+   as something they are not) and writes .docx with the app's own zip
+   writer, so documents open in Word, LibreOffice and Google Docs. Saving
+   never overwrites the original: Download saves a copy, and Save into
+   Folder writes a new file (a " copy" name if one already exists). */
+let wpInited=false, wpTimer=null;
+function wpCounts(){
+  const t=$("wpBody")? ($("wpBody").innerText||"") : "";
+  const w=t.trim()? t.trim().split(/\s+/).length : 0;
+  if($("wpCounts")) $("wpCounts").textContent=w+" words · "+t.length+" characters";
+}
+function wpNote(msg){ if($("wpNote")) $("wpNote").textContent=msg||""; }
+function wpSetDoc(html, name){
+  $("wpBody").innerHTML=html||"<p></p>";
+  if(name) $("wpName").value=name;
+  wpCounts(); wpRenumberPages(); wpNote("");
+  try{ localStorage.setItem("wp-editor", $("wpBody").innerHTML); localStorage.setItem("wp-name", $("wpName").value); }catch(_){}
+}
+let wpActiveEditor=null;
+let wpMarTwips=1440;
+let wpSavedRange=null;
+function wpActive(){ return wpActiveEditor || $("wpBody"); }
+function wpFmt(cmd){
+  const ed=wpActive(); ed.focus();
+  if(cmd==="h1"||cmd==="h2"||cmd==="p") document.execCommand("formatBlock", false, cmd);
+  else if(cmd==="ul") document.execCommand("insertUnorderedList", false, null);
+  else if(cmd==="ol") document.execCommand("insertOrderedList", false, null);
+  else document.execCommand(cmd, false, null);
+  wpCounts();
+}
+async function wpLoadDocxFile(file, name){
+  $("wpBody").innerHTML="<p>Reading document…</p>";
+  try{
+    const zip=await unzipToMap(await file.arrayBuffer());
+    const docText=await zip.getText("word/document.xml");
+    if(!docText) throw new Error("no document inside this file");
+    const doc=parseXml(docText, "the document");
+    const rels=new Map();
+    const relsText=await zip.getText("word/_rels/document.xml.rels");
+    if(relsText){ const rd=parseXml(relsText, "the document links");
+      byTag(rd, "Relationship").forEach(r=>rels.set(r.getAttribute("Id"), r.getAttribute("Target"))); }
+    const resolveRel=t=>{ if(!t) return null; if(/^[a-z][a-z0-9+.-]*:/i.test(t)||t.startsWith("#")) return t; if(t.startsWith("/")) return t.slice(1); if(t.startsWith("word/")) return t; if(t.startsWith("../")) return t.replace(/^\.\.\//,""); return "word/"+t; };
+    rels.forEach((v,k)=>rels.set(k, resolveRel(v)));
+    const styleNames=new Map();
+    if(zip.has("word/styles.xml")){
+      try{ const st=parseXml(await zip.getText("word/styles.xml"), "the styles");
+        byTag(st, "style").forEach(s=>{ const id=attrOf(s, "styleId");
+          const nm=firstChild(s, "name"); if(id&&nm) styleNames.set(id, attrOf(nm, "val")||""); });
+      }catch(e){}
+    }
+    const numFmt=new Map();
+    if(zip.has("word/numbering.xml")){
+      try{ const nd=parseXml(await zip.getText("word/numbering.xml"), "the numbering");
+        const abs=new Map();
+        byTag(nd, "abstractNum").forEach(a=>{ const lvl=firstChild(a, "lvl"); const fmt=lvl? firstChild(lvl, "numFmt"):null;
+          abs.set(attrOf(a, "abstractNumId"), fmt? attrOf(fmt, "val"):"decimal"); });
+        byTag(nd, "num").forEach(n=>{ const a=firstChild(n, "abstractNumId");
+          if(a) numFmt.set(attrOf(n, "numId"), abs.get(attrOf(a, "val"))||"decimal"); });
+      }catch(e){}
+    }
+    const ctx={zip, rels};
+    const body=byTag(doc, "body")[0]; if(!body) throw new Error("no document body inside this file");
+    let html="", listTag="", listType="", simplified=false;
+    const closeList=()=>{ if(listTag){ html+="</"+listTag+">"; listTag=""; listType=""; } };
+    const renderBlock=async(el)=>{
+      const ln=localName(el);
+      if(ln==="p"){
+        const isPageBreakPara=byTag(el, "br").some(b=>attrOf(b, "type")==="page");
+        const paraText=[...byTag(el, "t")].map(e=>e.textContent).join("").trim();
+        if(isPageBreakPara && !paraText){ closeList(); html+='<div class="wp-pagebreak" contenteditable="false">Page break</div>'; return; }
+        const pPr=firstChild(el, "pPr");
+        const styleEl=pPr? firstChild(pPr, "pStyle"):null; const styleVal=styleEl? attrOf(styleEl, "val"):null;
+        const lvl=docxHeadingLevel(styleVal, styleNames);
+        let inner=await docxParaInner(el, ctx);
+        if(inner.includes("<img")) simplified=true;
+        inner=inner.replace(/<img[^>]*>/gi, "");
+        if(!inner.trim()){ closeList(); html+="<p></p>"; return; }
+        if(lvl){ closeList(); html+="<h"+lvl+">"+inner+"</h"+lvl+">"; return; }
+        const numPr=pPr? firstChild(pPr, "numPr"):null;
+        const sl=styleVal? styleVal.toLowerCase():"";
+        let want=null, wantType="";
+        if(numPr){ const nid=firstChild(numPr, "numId"); const fmt=nid? numFmt.get(attrOf(nid, "val")) : null; if(fmt==="bullet") want="ul"; else { want="ol"; wantType= fmt==="lowerLetter"? "a" : fmt==="upperLetter"? "A" : fmt==="lowerRoman"? "i" : fmt==="upperRoman"? "I" : ""; } }
+        else if(sl.includes("listbullet")) want="ul";
+        else if(sl.includes("listnumber")) want="ol";
+        if(want){
+          if(listTag!==want || listType!==wantType){ closeList(); listTag=want; listType=wantType; html+="<"+want+(wantType? " type=\""+wantType+"\"":"")+">"; }
+          html+="<li>"+inner+"</li>";
+        } else { closeList(); html+="<p>"+inner+"</p>"; }
+      } else if(ln==="tbl"){
+        simplified=true; closeList();
+        for(const tr of childEls(el, "tr")){
+          const cells=[];
+          for(const tc of childEls(tr, "tc")){
+            let inner=""; for(const p of childEls(tc, "p")){ const h=await docxParaInner(p, ctx); if(h) inner+=(inner?" ":"")+h.replace(/<img[^>]*>/gi, ""); }
+            if(inner.trim()) cells.push(inner);
+          }
+          if(cells.length) html+="<p>"+cells.join(" · ")+"</p>";
+        }
+      } else if(ln==="sdt"){ const c=firstChild(el, "sdtContent"); if(c) for(const ch of c.children) await renderBlock(ch); }
+    };
+    for(const ch of body.children) await renderBlock(ch);
+    closeList();
+    if(!html.replace(/<[^>]+>/g, "").trim()) throw new Error("this document has no readable text");
+    wpSetDoc(html, name);
+    try{
+      const sect=byTag(doc, "sectPr")[0]; const pgMar=sect? firstChild(sect, "pgMar"):null; const topMar=pgMar? attrOf(pgMar, "top"):null;
+      if(topMar){ const tw=+topMar; if(tw>=360 && tw<=2880){ wpMarTwips=tw; const inches=tw/1440; try{ document.documentElement.style.setProperty("--wp-margin", inches+"in"); const ps=$("wpPageStyle"); if(ps) ps.textContent="@page{size:Letter;margin:"+inches+"in}"; }catch(_){} } }
+    }catch(_){}
+    try{ await wpLoadHeaderFooter(zip, rels); }catch(_){}
+    if(simplified) wpNote("Pictures and tables in this file are simplified on save. The original file is never overwritten.");
+    setStatus("Opened “"+name+"” in the Word Processor."+(simplified? " Note: pictures and tables are simplified when this document is saved — the original file is untouched." : ""));
+  }catch(e){
+    setStatus("Could not open that document: "+e.message);
+    $("wpBody").innerHTML="<p></p>";
+  }
+}
+function wpXmlEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function wpHexColor(v){
+  if(!v) return null;
+  v=String(v).trim().toLowerCase();
+  if(v.charAt(0)==="#"){ if(v.length===4) v="#"+v[1]+v[1]+v[2]+v[2]+v[3]+v[3]; return v.slice(1).toUpperCase(); }
+  const m=/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/.exec(v);
+  if(m) return [1,2,3].map(i=>{ const h=(+m[i]).toString(16); return h.length===1? "0"+h : h; }).join("").toUpperCase();
+  return null;
+}
+function wpMergeStyle(f, styleText){
+  if(!styleText) return f;
+  const out={...f};
+  const fam=/font-family\s*:\s*([^;]+)/i.exec(styleText);
+  if(fam) out.font=fam[1].split(",")[0].replace(/["']/g, "").trim();
+  const sz=/font-size\s*:\s*([\d.]+)\s*(px|pt)/i.exec(styleText);
+  if(sz) out.sz=Math.round(sz[2].toLowerCase()==="pt" ? (+sz[1])*2 : (+sz[1])*1.5);
+  const col=/color\s*:\s*([^;]+)/i.exec(styleText);
+  if(col){ const h=wpHexColor(col[1]); if(h) out.color=h; }
+  const bg=/background-color\s*:\s*([^;]+)/i.exec(styleText);
+  if(bg){ const h=wpHexColor(bg[1]); if(h) out.highlight=h; }
+  return out;
+}
+function wpRunXmlForText(text, f){
+  if(!text) return "";
+  let pr=(f.b? "<w:b/>":"")+(f.i? "<w:i/>":"")+(f.u? "<w:u w:val=\"single\"/>":"")+(f.s? "<w:strike/>":"");
+  if(f.vert) pr+="<w:vertAlign w:val=\""+f.vert+"\"/>";
+  if(f.font) pr+="<w:rFonts w:ascii=\""+wpXmlEsc(f.font)+"\" w:hAnsi=\""+wpXmlEsc(f.font)+"\"/>";
+  if(f.sz) pr+="<w:sz w:val=\""+f.sz+"\"/><w:szCs w:val=\""+f.sz+"\"/>";
+  if(f.color) pr+="<w:color w:val=\""+f.color+"\"/>";
+  if(f.highlight) pr+="<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\""+f.highlight+"\"/>";
+  return "<w:r>"+(pr? "<w:rPr>"+pr+"</w:rPr>":"")+"<w:t xml:space=\"preserve\">"+wpXmlEsc(text)+"</w:t></w:r>";
+}
+function wpRunsXml(node, f, skipLists){
+  let out="";
+  for(const ch of node.childNodes){
+    if(ch.nodeType===3){ out+=wpRunXmlForText(ch.textContent, f); }
+    else if(ch.nodeType===1){
+      const tag=(ch.tagName||"").toLowerCase();
+      if(tag==="br"){ out+="<w:r><w:br/></w:r>"; continue; }
+      if(tag==="img"){ continue; }
+      if(skipLists && (tag==="ul"||tag==="ol")){ continue; }
+      if(ch.classList && ch.classList.contains("wp-pagebreak")){ continue; }
+      let nf=wpMergeStyle({...f}, ch.getAttribute? ch.getAttribute("style") : null);
+      if(tag==="strong"||tag==="b") nf.b=true;
+      else if(tag==="em"||tag==="i") nf.i=true;
+      else if(tag==="u") nf.u=true;
+      else if(tag==="s"||tag==="strike"||tag==="del") nf.s=true;
+      else if(tag==="sup") nf.vert="superscript";
+      else if(tag==="sub") nf.vert="subscript";
+      else if(tag==="font"){
+        if(ch.getAttribute("face")) nf.font=ch.getAttribute("face");
+        const sm={1:16,2:20,3:24,4:28,5:36,6:48,7:72}[ch.getAttribute("size")];
+        if(sm) nf.sz=sm;
+        if(ch.getAttribute("color")){ const h=wpHexColor(ch.getAttribute("color")); if(h) nf.color=h; }
+      }
+      out+=wpRunsXml(ch, nf, skipLists);
+    }
+  }
+  return out;
+}
+function wpBlockXml(el){
+  const tag=(el.tagName||"").toLowerCase();
+  let parts=[];
+  if(tag==="h1") parts.push("<w:pStyle w:val=\"Heading1\"/>");
+  else if(tag==="h2") parts.push("<w:pStyle w:val=\"Heading2\"/>");
+  else if(tag==="li"){
+    const parent=el.parentNode;
+    const isChecklist=parent && parent.getAttribute && /list-style\s*:\s*none/i.test(parent.getAttribute("style")||"");
+    if(!isChecklist){
+      let numId=1;
+      if(parent && parent.tagName==="OL"){
+        const tp=parent.getAttribute("type")||"";
+        numId= tp==="a"? 3 : tp==="A"? 4 : tp==="i"? 5 : tp==="I"? 6 : 2;
+      }
+      let lvl=0, nn=parent;
+      while(nn){ if(nn.tagName==="UL"||nn.tagName==="OL") lvl++; nn=nn.parentNode; }
+      const ilvl=Math.min(Math.max(lvl-1, 0), 2);
+      parts.push("<w:numPr><w:ilvl w:val=\""+ilvl+"\"/><w:numId w:val=\""+numId+"\"/></w:numPr>");
+    }
+  }
+  const st=el.getAttribute? (el.getAttribute("style")||"") : "";
+  const am=/text-align\s*:\s*([a-z]+)/i.exec(st);
+  if(am && ["left","center","right"].includes(am[1].toLowerCase())) parts.push("<w:jc w:val=\""+am[1].toLowerCase()+"\"/>");
+  else if(am && am[1].toLowerCase()==="justify") parts.push("<w:jc w:val=\"both\"/>");
+  const lm=/line-height\s*:\s*([\d.]+)/i.exec(st);
+  if(lm) parts.push("<w:spacing w:line=\""+Math.round(+lm[1]*240)+"\" w:lineRule=\"auto\"/>");
+  const im=/margin-left\s*:\s*([\d.]+)px/i.exec(st);
+  if(im) parts.push("<w:ind w:left=\""+Math.round(+im[1]*15)+"\"/>");
+  const pPr=parts.length? "<w:pPr>"+parts.join("")+"</w:pPr>" : "";
+  const runs=(tag==="li")? wpRunsXml(el, {}, true) : wpRunsXml(el, {});
+  return "<w:p>"+pPr+(runs||"<w:r></w:r>")+"</w:p>";
+}
+function wpListParas(listEl, out){
+  for(const li of listEl.children){
+    if(li.tagName!=="LI") continue;
+    out.push(wpBlockXml(li));
+    for(const sub of li.children){ if(sub.tagName==="UL"||sub.tagName==="OL") wpListParas(sub, out); }
+  }
+}
+function wpCollectParas(node, out){
+  for(const ch of node.childNodes){
+    if(ch.nodeType===3){ if(ch.textContent.trim()) out.push("<w:p>"+wpRunsXml({childNodes:[ch]}, {})+"</w:p>"); }
+    else if(ch.nodeType===1){
+      const tag=(ch.tagName||"").toLowerCase();
+      if(ch.classList && ch.classList.contains("wp-pagebreak")){ out.push("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>"); }
+      else if(tag==="ul"||tag==="ol"){ wpListParas(ch, out); }
+      else if(["p","div","h1","h2"].includes(tag)){ out.push(wpBlockXml(ch)); }
+      else if(tag==="li"){ out.push(wpBlockXml(ch)); }
+      else if(tag==="table"){ for(const tr of ch.querySelectorAll("tr")){ const cells=[...tr.children].map(td=>td.textContent.trim()).filter(Boolean); if(cells.length) out.push("<w:p>"+wpRunXmlForText(cells.join(" \u00b7 "), {})+"</w:p>"); } }
+      else if(ch.textContent.trim()){ out.push("<w:p>"+wpRunsXml(ch, {})+"</w:p>"); }
+    }
+  }
+}
+function wpBlocksXml(ed){
+  const out=[]; wpCollectParas(ed, out); return out.join("");
+}
+function wpSetListType(tp){
+  try{
+    const sel=window.getSelection(); if(!sel || !sel.anchorNode) return;
+    let n=sel.anchorNode; if(n.nodeType===3) n=n.parentNode;
+    while(n && n.tagName!=="OL"){ n=n.parentNode; }
+    if(n) n.setAttribute("type", tp);
+  }catch(_){}
+}
+function wpApplyListType(tp){
+  const ed=wpActive(); ed.focus();
+  const sel=window.getSelection(); let n=sel && sel.anchorNode; if(n && n.nodeType===3) n=n.parentNode;
+  while(n && n!==ed && n.tagName!=="OL"){ n=n.parentNode; }
+  if(n && n.tagName==="OL"){ n.setAttribute("type", tp); wpCounts(); return; }
+  document.execCommand("insertOrderedList", false, null); wpSetListType(tp); wpCounts();
+}
+async function wpLoadHeaderFooter(zip, rels){
+  const findPart=(kind)=>{
+    for(const target of rels.values()){ if(target && target.toLowerCase().includes(kind)) return target; }
+    return "word/"+kind+"1.xml";
+  };
+  const readParas=async(part)=>{
+    const txt=await zip.getText(part); if(!txt) return null;
+    const d=parseXml(txt, "the "+part);
+    const paras=[]; let pagePos=null;
+    for(const p of byTag(d, "p")){
+      const instr=byTag(p, "instrText").map(e=>e.textContent.trim()).join(" ");
+      if(instr.includes("PAGE")){
+        const pPr=firstChild(p, "pPr"); const jc=pPr? firstChild(pPr, "jc"):null; pagePos=jc? attrOf(jc, "val") : "center"; continue;
+      }
+      const texts=byTag(p, "t").map(e=>e.textContent);
+      if(texts.join("").trim()) paras.push(texts.join(""));
+    }
+    return {paras, pagePos};
+  };
+  const h=await readParas(findPart("header"));
+  $("wpHeader").innerHTML=(h && h.paras.length)? h.paras.map(s=>"<p>"+escapeHtml(s)+"</p>").join("") : "<p></p>";
+  const f=await readParas(findPart("footer"));
+  $("wpFooter").innerHTML=(f && f.paras.length)? f.paras.map(s=>"<p>"+escapeHtml(s)+"</p>").join("") : "<p></p>";
+  if(f && f.pagePos){ $("wpPageNum").checked=true; $("wpPagePos").value=(f.pagePos==="right"||f.pagePos==="left")? f.pagePos : "center"; }
+  else $("wpPageNum").checked=false;
+  wpSaveDraft();
+}
+async function wpBuildDocxBlob(){
+  const ed=$("wpBody");
+  let paras=wpBlocksXml(ed);
+  if(!paras) paras="<w:p><w:r></w:r></w:p>";
+  const headerEd=$("wpHeader"), footerEd=$("wpFooter");
+  const headerText=headerEd? (headerEd.textContent||"").trim() : "";
+  const footerText=footerEd? (footerEd.textContent||"").trim() : "";
+  const pageOn=$("wpPageNum") && $("wpPageNum").checked;
+  const pagePos=($("wpPagePos") && $("wpPagePos").value) || "center";
+  const headerParas=headerText? wpBlocksXml(headerEd) : "";
+  let footerParas=footerText? wpBlocksXml(footerEd) : "";
+  if(pageOn){
+    const jc=pagePos==="right"? "right" : pagePos==="left"? "left" : "center";
+    footerParas+="<w:p><w:pPr><w:jc w:val=\""+jc+"\"/></w:pPr><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>";
+  }
+  const headerXml=headerParas? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'+headerParas+'</w:hdr>' : null;
+  const footerXml=footerParas? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'+footerParas+'</w:ftr>' : null;
+  let nextRelId=3, headerId=null, footerId=null;
+  if(headerXml) headerId=nextRelId++;
+  if(footerXml) footerId=nextRelId++;
+  let sectRefs="";
+  if(headerId) sectRefs+="<w:headerReference w:type=\"default\" r:id=\"rId"+headerId+"\"/>";
+  if(footerId) sectRefs+="<w:footerReference w:type=\"default\" r:id=\"rId"+footerId+"\"/>";
+  const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+paras+'<w:sectPr>'+sectRefs+'<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="'+wpMarTwips+'" w:right="'+wpMarTwips+'" w:bottom="'+wpMarTwips+'" w:left="'+wpMarTwips+'" w:header="'+(wpMarTwips/2)+'" w:footer="'+(wpMarTwips/2)+'" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  let ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  let docRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>';
+  if(headerXml) ct=ct.replace("</Types>", '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>');
+  if(footerXml) ct=ct.replace("</Types>", '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>');
+  if(headerId) docRels=docRels.replace("</Relationships>", '<Relationship Id="rId'+headerId+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>');
+  if(footerId) docRels=docRels.replace("</Relationships>", '<Relationship Id="rId'+footerId+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>');
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/></w:style><w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/></w:style><w:style w:type="paragraph" w:styleId="ListNumber"><w:name w:val="List Number"/></w:style></w:styles>';
+  const numbering='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="0"/><w:numFmt w:val="bullet"/><w:lvlText w:val="\u2022"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl><w:lvl w:ilvl="1"><w:start w:val="0"/><w:numFmt w:val="bullet"/><w:lvlText w:val="\u25cb"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1440" w:hanging="360"/></w:pPr></w:lvl><w:lvl w:ilvl="2"><w:start w:val="0"/><w:numFmt w:val="bullet"/><w:lvlText w:val="\u25aa"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2160" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl><w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%2."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1440" w:hanging="360"/></w:pPr></w:lvl><w:lvl w:ilvl="2"><w:start w:val="1"/><w:numFmt w:val="lowerRoman"/><w:lvlText w:val="%3."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2160" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="2"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="3"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperLetter"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="4"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="lowerRoman"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="5"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="3"><w:abstractNumId w:val="2"/></w:num><w:num w:numId="4"><w:abstractNumId w:val="3"/></w:num><w:num w:numId="5"><w:abstractNumId w:val="4"/></w:num><w:num w:numId="6"><w:abstractNumId w:val="5"/></w:num></w:numbering>';
+
+  const entries=[
+    {name:"[Content_Types].xml", file:new File([ct], "[Content_Types].xml", {type:"text/xml"}), date:new Date()},
+    {name:"_rels/.rels", file:new File([rels], ".rels", {type:"text/xml"}), date:new Date()},
+    {name:"word/document.xml", file:new File([doc], "document.xml", {type:"text/xml"}), date:new Date()},
+    {name:"word/styles.xml", file:new File([styles], "styles.xml", {type:"text/xml"}), date:new Date()},
+    {name:"word/numbering.xml", file:new File([numbering], "numbering.xml", {type:"text/xml"}), date:new Date()},
+    {name:"word/_rels/document.xml.rels", file:new File([docRels], "document.xml.rels", {type:"text/xml"}), date:new Date()},
+  ];
+  if(headerXml) entries.push({name:"word/header1.xml", file:new File([headerXml], "header1.xml", {type:"text/xml"}), date:new Date()});
+  if(footerXml) entries.push({name:"word/footer1.xml", file:new File([footerXml], "footer1.xml", {type:"text/xml"}), date:new Date()});
+  return buildZipBlob(entries);
+}
+function wpFileName(){
+  let n=($("wpName").value||"").trim()||"untitled.docx";
+  if(!/\.docx$/i.test(n)) n+=".docx";
+  $("wpName").value=n; return n;
+}
+
+
+function wpSaveDraft(){
+  try{ localStorage.setItem("wp-editor", $("wpBody").innerHTML); localStorage.setItem("wp-name", $("wpName").value); localStorage.setItem("wp-header", $("wpHeader").innerHTML); localStorage.setItem("wp-footer", $("wpFooter").innerHTML); localStorage.setItem("wp-pagenum", $("wpPageNum").checked? "1":""); localStorage.setItem("wp-pagepos", $("wpPagePos").value); localStorage.setItem("wp-margins", (wpMarTwips/1440).toString()); localStorage.setItem("pw-clean", "0"); }catch(_){}
+  try{ const el=$("pwSaveStatus"); if(el) el.textContent="Saved locally \u00b7 "+new Date().toLocaleTimeString(); }catch(_){}
+}
+function wpFindNext(){
+  const find=$("wpFind").value; if(!find){ setStatus("Type something to find first."); return; }
+  try{ if(window.find && window.find(find)){ $("wpFindMsg").textContent="Found"; return; } }catch(_){}
+  const walker=document.createTreeWalker($("wpBody"), NodeFilter.SHOW_TEXT);
+  let node=null;
+  while(walker.nextNode()){ if(walker.currentNode.textContent.includes(find)){ node=walker.currentNode; break; } }
+  if(node){
+    const idx=node.textContent.indexOf(find);
+    const range=document.createRange(); range.setStart(node, idx); range.setEnd(node, idx+find.length);
+    const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    $("wpFindMsg").textContent="Found";
+  } else $("wpFindMsg").textContent="Not found";
+}
+function wpReplaceAll(){
+  const find=$("wpFind").value; if(!find){ setStatus("Type something to find first."); return; }
+  const rep=$("wpReplace").value||"";
+  const walker=document.createTreeWalker($("wpBody"), NodeFilter.SHOW_TEXT);
+  const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+  let count=0;
+  for(const node of nodes){
+    if(node.textContent.includes(find)){ count+=node.textContent.split(find).length-1; node.textContent=node.textContent.split(find).join(rep); }
+  }
+  $("wpFindMsg").textContent=count? "Replaced "+count : "Not found";
+  wpCounts(); wpSaveDraft();
+}
+function wpReplaceOne(){
+  const find=$("wpFind").value; if(!find){ setStatus("Type something to find first."); return; }
+  const rep=$("wpReplace").value||"";
+  const sel=window.getSelection();
+  if(sel && sel.rangeCount && sel.toString()===find){
+    try{ if(document.execCommand && document.execCommand("insertText", false, rep)){ $("wpFindMsg").textContent="Replaced"; wpCounts(); wpSaveDraft(); return; } }catch(_){}
+    const range=sel.getRangeAt(0); range.deleteContents(); range.insertNode(document.createTextNode(rep));
+    $("wpFindMsg").textContent="Replaced"; wpCounts(); wpSaveDraft(); return;
+  }
+  wpFindNext();
+}
+function wpTemplateHtml(kind){
+  const d=new Date().toLocaleDateString();
+  if(kind==="letter") return "<h1>Business Letter</h1><p>"+d+"</p><p>[Recipient Name]<br>[Company]<br>[Address]</p><p>Dear [Name],</p><p>[Write your letter here.]</p><p>Sincerely,</p><p>[Your Name]<br>[Your Title]<br>[Your Company]</p>";
+  if(kind==="memo") return "<h1>Memo</h1><p><b>To:</b> [Name]</p><p><b>From:</b> [Your Name]</p><p><b>Date:</b> "+d+"</p><p><b>Subject:</b> [Subject]</p><p>[Write your memo here.]</p>";
+  if(kind==="invoice") return "<h1>Invoice</h1><p>Invoice #: [001]</p><p>Date: "+d+"</p><p>Bill to: [Customer Name]</p><p>Item 1 \u2014 $0.00</p><p>Item 2 \u2014 $0.00</p><p><b>Total: $0.00</b></p><p>Payment due: [Date]</p>";
+  return "<h1>Meeting Notes</h1><p>Date: "+d+"</p><p>Attendees: [Names]</p><h2>Agenda</h2><ul><li>[Item 1]</li><li>[Item 2]</li></ul><h2>Notes</h2><p>[Notes here.]</p><h2>Action items</h2><ul><li>[Action \u2014 Owner \u2014 Due date]</li></ul>";
+}
+function wpTemplateName(kind){
+  return kind==="letter"? "letter.docx" : kind==="memo"? "memo.docx" : kind==="invoice"? "invoice.docx" : "meeting-notes.docx";
+}
+
+function wpApplyMargins(inches, silent){
+  wpMarTwips=Math.round(inches*1440);
+  try{ document.documentElement.style.setProperty("--wp-margin", inches+"in"); }catch(_){}
+  const ps=$("wpPageStyle"); if(ps) ps.textContent="@page{size:Letter;margin:"+inches+"in}";
+  wpSaveDraft();
+  if(!silent) setStatus("Margins: "+(inches===1? "Normal (1 inch)" : inches===0.5? "Narrow (0.5 inch)" : inches===1.5? "Wide (1.5 inch)" : inches+" inch")+".");
+}
+function wpSetLineSpacing(v){
+  wpActive().querySelectorAll("p,h1,h2,li,div").forEach(el=>{ el.style.lineHeight=v; });
+}
+function wpInsertPage(){
+  const ed=$("wpBody"); ed.focus(); wpActiveEditor=ed;
+  const html='<div class="wp-pagebreak" contenteditable="false">Page break</div><p></p>';
+  try{ if(document.execCommand && document.execCommand("insertHTML", false, html)){ wpRenumberPages(); wpCounts(); wpSaveDraft(); setStatus("Inserted a new page."); return; } }catch(_){}
+  ed.insertAdjacentHTML("beforeend", html); wpRenumberPages(); wpCounts(); wpSaveDraft(); setStatus("Inserted a new page.");
+}
+function wpDeletePage(){
+  const ed=$("wpBody");
+  const breaks=[...ed.querySelectorAll(".wp-pagebreak")];
+  if(!breaks.length){ setStatus("This document is a single page — there is no page to delete."); return; }
+  const sel=window.getSelection(); let node=sel && sel.anchorNode ? sel.anchorNode : null;
+  let top=null;
+  while(node && node!==ed){ top=node; node=node.parentNode; }
+  if(!top){ setStatus("Click in the page you want to delete first."); return; }
+  const pages=[]; let cur=[];
+  for(const ch of ed.children){
+    if(ch.classList && ch.classList.contains("wp-pagebreak")){ pages.push(cur); cur=[]; }
+    else cur.push(ch);
+  }
+  pages.push(cur);
+  let pageIdx=-1;
+  if(top.classList && top.classList.contains("wp-pagebreak")){ pageIdx=breaks.indexOf(top)+1; }
+  else { for(let i=0;i<pages.length;i++){ if(pages[i].includes(top)){ pageIdx=i; break; } } }
+  if(pageIdx<0){ setStatus("Click in the page you want to delete first."); return; }
+  const page=pages[pageIdx];
+  const pageText=page.map(n=>n.textContent||"").join("").trim();
+  if(pageText && typeof window.confirm==="function"){
+    try{ if(!window.confirm("Delete this page and its content?")) return; }catch(_){}
+  }
+  for(const n of page) n.remove();
+  if(pageIdx < pages.length-1){ if(breaks[pageIdx]) breaks[pageIdx].remove(); }
+  else if(breaks.length){ breaks[breaks.length-1].remove(); }
+  if(!ed.children.length) ed.innerHTML="<p></p>";
+  try{
+    const first=ed.children[0];
+    if(first){ const range=document.createRange(); range.setStart(first, 0); range.collapse(true); const s=window.getSelection(); s.removeAllRanges(); s.addRange(range); }
+  }catch(_){}
+  wpRenumberPages(); wpCounts(); wpSaveDraft(); setStatus("Deleted a page.");
+}
+let wpPaletteFiltered=[], wpPaletteSel=0;
+const WP_COMMANDS=[
+  {name:"New document", keywords:"new blank", run:()=>$("wpNew").click()},
+  {name:"Open .docx", keywords:"open file load", run:()=>$("wpOpenFile").click()},
+  {name:"Download .docx", keywords:"save export download", run:()=>$("wpDownload").click()},
+  {name:"Print", keywords:"print pdf", run:()=>window.print()},
+  {name:"Bold", keywords:"bold", run:()=>wpFmt("bold")},
+  {name:"Italic", keywords:"italic", run:()=>wpFmt("italic")},
+  {name:"Underline", keywords:"underline", run:()=>wpFmt("underline")},
+  {name:"Strikethrough", keywords:"strike", run:()=>wpFmt("strikeThrough")},
+  {name:"Heading 1", keywords:"heading h1 title", run:()=>wpFmt("h1")},
+  {name:"Heading 2", keywords:"heading h2", run:()=>wpFmt("h2")},
+  {name:"Normal text", keywords:"normal paragraph", run:()=>wpFmt("p")},
+  {name:"Bullet list", keywords:"bullet list", run:()=>wpFmt("ul")},
+  {name:"Numbered list", keywords:"numbered list", run:()=>wpFmt("ol")},
+  {name:"Letter list", keywords:"letter list a b c", run:()=>wpApplyListType("a")},
+  {name:"Roman list", keywords:"roman list i ii", run:()=>wpApplyListType("i")},
+  {name:"Checklist", keywords:"checklist todo", run:()=>$("wpChecklist").click()},
+  {name:"Indent", keywords:"indent nest", run:()=>$("wpIndent").click()},
+  {name:"Outdent", keywords:"outdent", run:()=>$("wpOutdent").click()},
+  {name:"Align left", keywords:"align left", run:()=>wpFmt("justifyLeft")},
+  {name:"Align center", keywords:"align center", run:()=>wpFmt("justifyCenter")},
+  {name:"Align right", keywords:"align right", run:()=>wpFmt("justifyRight")},
+  {name:"Justify", keywords:"justify align", run:()=>wpFmt("justifyFull")},
+  {name:"Clear format", keywords:"clear format", run:()=>$("wpClearFmt").click()},
+  {name:"Undo", keywords:"undo", run:()=>wpFmt("undo")},
+  {name:"Redo", keywords:"redo", run:()=>wpFmt("redo")},
+  {name:"Font: Arial", keywords:"font arial", run:()=>{ wpActive().focus(); document.execCommand("fontName", false, "Arial"); }},
+  {name:"Font: Calibri", keywords:"font calibri", run:()=>{ wpActive().focus(); document.execCommand("fontName", false, "Calibri"); }},
+  {name:"Font: Times New Roman", keywords:"font times", run:()=>{ wpActive().focus(); document.execCommand("fontName", false, "Times New Roman"); }},
+  {name:"Font: Georgia", keywords:"font georgia", run:()=>{ wpActive().focus(); document.execCommand("fontName", false, "Georgia"); }},
+  {name:"Font size: 12 pt", keywords:"font size", run:()=>{ wpActive().focus(); document.execCommand("fontSize", false, "3"); }},
+  {name:"Font size: 14 pt", keywords:"font size", run:()=>{ wpActive().focus(); document.execCommand("fontSize", false, "4"); }},
+  {name:"Font size: 18 pt", keywords:"font size", run:()=>{ wpActive().focus(); document.execCommand("fontSize", false, "5"); }},
+  {name:"Font size: 24 pt", keywords:"font size", run:()=>{ wpActive().focus(); document.execCommand("fontSize", false, "6"); }},
+  {name:"Text color: Red", keywords:"color red", run:()=>{ wpActive().focus(); document.execCommand("foreColor", false, "#ff0000"); }},
+  {name:"Text color: Blue", keywords:"color blue", run:()=>{ wpActive().focus(); document.execCommand("foreColor", false, "#0000ff"); }},
+  {name:"Text color: Black", keywords:"color black", run:()=>{ wpActive().focus(); document.execCommand("foreColor", false, "#000000"); }},
+  {name:"Highlight: Yellow", keywords:"highlight yellow", run:()=>{ wpActive().focus(); document.execCommand("hiliteColor", false, "#ffff00"); }},
+  {name:"Highlight: Green", keywords:"highlight green", run:()=>{ wpActive().focus(); document.execCommand("hiliteColor", false, "#00ff00"); }},
+  {name:"Line spacing: Single", keywords:"line spacing single", run:()=>wpSetLineSpacing("1")},
+  {name:"Line spacing: 1.5", keywords:"line spacing", run:()=>wpSetLineSpacing("1.5")},
+  {name:"Line spacing: Double", keywords:"line spacing double", run:()=>wpSetLineSpacing("2")},
+  {name:"Margins: Normal (1 inch)", keywords:"margins normal", run:()=>wpApplyMargins(1)},
+  {name:"Margins: Narrow (0.5 inch)", keywords:"margins narrow", run:()=>wpApplyMargins(0.5)},
+  {name:"Margins: Wide (1.5 inch)", keywords:"margins wide", run:()=>wpApplyMargins(1.5)},
+  {name:"Insert page", keywords:"insert page break new page", run:wpInsertPage},
+  {name:"Insert page break", keywords:"page break", run:wpInsertPage},
+  {name:"Delete page", keywords:"delete page remove page", run:wpDeletePage},
+  {name:"Insert table", keywords:"insert table", run:()=>$("wpInsTable").click()},
+  {name:"Insert date", keywords:"insert date", run:()=>$("wpInsDate").click()},
+  {name:"Header: focus header", keywords:"header", run:()=>{ $("wpHeader").focus(); wpActiveEditor=$("wpHeader"); }},
+  {name:"Footer: focus footer", keywords:"footer", run:()=>{ $("wpFooter").focus(); wpActiveEditor=$("wpFooter"); }},
+  {name:"Page numbers: on", keywords:"page numbers on", run:()=>{ $("wpPageNum").checked=true; wpSaveDraft(); }},
+  {name:"Page numbers: off", keywords:"page numbers off", run:()=>{ $("wpPageNum").checked=false; wpSaveDraft(); }},
+  {name:"Page numbers: center", keywords:"page numbers center", run:()=>{ $("wpPageNum").checked=true; $("wpPagePos").value="center"; wpSaveDraft(); }},
+  {name:"Page numbers: right", keywords:"page numbers right", run:()=>{ $("wpPageNum").checked=true; $("wpPagePos").value="right"; wpSaveDraft(); }},
+  {name:"Page numbers: left", keywords:"page numbers left", run:()=>{ $("wpPageNum").checked=true; $("wpPagePos").value="left"; wpSaveDraft(); }},
+  {name:"Find and replace", keywords:"find replace search", run:()=>{ $("wpFind").focus(); }},
+  {name:"Business letter template", keywords:"template letter", run:()=>document.querySelector('[data-wptpl="letter"]').click()},
+  {name:"Memo template", keywords:"template memo", run:()=>document.querySelector('[data-wptpl="memo"]').click()},
+  {name:"Invoice template", keywords:"template invoice", run:()=>document.querySelector('[data-wptpl="invoice"]').click()},
+  {name:"Meeting notes template", keywords:"template meeting notes", run:()=>document.querySelector('[data-wptpl="meeting"]').click()},
+];
+function wpOpenPalette(){
+  try{
+    const sel=window.getSelection();
+    if(sel && sel.rangeCount){
+      const r=sel.getRangeAt(0);
+      if($("wpBody").contains(r.commonAncestorContainer) || $("wpHeader").contains(r.commonAncestorContainer) || $("wpFooter").contains(r.commonAncestorContainer)) wpSavedRange=r.cloneRange();
+    }
+  }catch(_){}
+  $("wpPalette").style.display="flex"; $("wpPaletteInput").value=""; wpPaletteRender(""); try{ $("wpPaletteInput").focus(); }catch(_){}
+}
+function wpClosePalette(){
+  $("wpPalette").style.display="none";
+  try{ wpActive().focus(); }catch(_){}
+  if(wpSavedRange){ try{ const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(wpSavedRange); }catch(_){} }
+}
+function wpPaletteDraw(){
+  const list=$("wpPaletteList");
+  if(!wpPaletteFiltered.length){ list.innerHTML='<div style="padding:10px;color:#888">No matching command</div>'; return; }
+  list.innerHTML=wpPaletteFiltered.map((c,i)=>'<button data-idx="'+i+'" style="display:block;width:100%;text-align:left;padding:9px 10px;border:none;border-radius:8px;background:'+(i===wpPaletteSel? '#eef2ff':'#fff')+';font-size:16px;cursor:pointer">'+escapeHtml(c.name)+'</button>').join("");
+  list.querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>{ wpPaletteRun(+b.dataset.idx); }));
+}
+function wpPaletteRender(q){
+  q=(q||"").toLowerCase();
+  wpPaletteFiltered=WP_COMMANDS.filter(c=>!q || (c.name+" "+(c.keywords||"")).toLowerCase().includes(q)).slice(0,12);
+  wpPaletteSel=0; wpPaletteDraw();
+}
+function wpPaletteRun(idx){
+  const cmd=wpPaletteFiltered[idx]; if(!cmd) return;
+  wpClosePalette();
+  try{ cmd.run(); }catch(e){ setStatus("Command failed: "+e.message); }
+  wpCounts(); wpSaveDraft();
+}
+
+function wpRenumberPages(){
+  const breaks=[...$("wpBody").querySelectorAll(".wp-pagebreak")];
+  breaks.forEach((b,i)=>{ b.textContent="Page break \u00b7 Page "+(i+2); });
+  wpUpdatePageIndicator();
+}
+function wpUpdatePageIndicator(){
+  const ind=$("wpPageIndicator"); if(!ind) return;
+  const ed=$("wpBody"); const breaks=[...ed.querySelectorAll(".wp-pagebreak")]; const total=breaks.length+1;
+  let current=1;
+  try{
+    const sel=window.getSelection(); let node=sel && sel.anchorNode ? sel.anchorNode : null; let top=null;
+    while(node && node!==ed){ top=node; node=node.parentNode; }
+    if(top){
+      if(top.classList && top.classList.contains("wp-pagebreak")){ current=breaks.indexOf(top)+2; }
+      else {
+        let count=0;
+        for(const b of breaks){ if(b.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING) count++; else break; }
+        current=count+1;
+      }
+    }
+  }catch(_){}
+  ind.textContent="Page "+current+" of "+total;
+}
+
+/* ============ Professional Word additions ============
+   Local-first, minimal, one home per feature. Review/layout panels are
+   hidden until opened. Cloud and AI are optional and off by default;
+   neither uploads or rewrites anything in this file. */
+function pwTogglePanel(id, btn){
+  const el=$(id); if(!el) return;
+  const show=el.hidden; ["pwOutlinePanel","pwReviewPanel","pwLayoutPanel","pwFindPanel","pwHistoryPanel","pwSettingsPanel"].forEach(x=>{ const e=$(x); if(e) e.hidden=true; });
+  el.hidden=!show; if(btn) btn.setAttribute("aria-expanded", String(show));
+  if(id==="pwOutlinePanel" && show) pwRenderOutline();
+  if(id==="pwHistoryPanel" && show) pwRenderHistory();
+  if(id==="pwLayoutPanel"){ document.querySelectorAll(".pw-layout-el").forEach(e=>{ e.style.display = show ? "" : "none"; }); }
+}
+function pwInlineHtml(node){
+  let out="";
+  for(const ch of node.childNodes){
+    if(ch.nodeType===3) out+=ch.textContent;
+    else if(ch.nodeType===1){
+      const t=(ch.tagName||"").toLowerCase(), inner=pwInlineHtml(ch);
+      if(t==="strong"||t==="b") out+="**"+inner+"**";
+      else if(t==="em"||t==="i") out+="*"+inner+"*";
+      else if(t==="u") out+=inner;
+      else if(t==="a") out+="["+inner+"]("+ (ch.getAttribute("href")||"") +")";
+      else if(t==="br") out+="\n";
+      else out+=inner;
+    }
+  }
+  return out;
+}
+function pwLossWarnings(){
+  const ed=$("wpBody"); const w=[];
+  if(ed.querySelector("table")) w.push("Tables become plain lines in text/Markdown.");
+  if(ed.querySelector("img")) w.push("Pictures are dropped.");
+  if(ed.querySelector("[style*='color'],font[color]")) w.push("Text colours are dropped.");
+  if(ed.querySelector("ins,del")) w.push("Tracked insertions/deletions become plain text.");
+  if(ed.querySelector(".pw-comment")) w.push("Comments are dropped.");
+  if(ed.querySelector(".wp-pagebreak")) w.push("Page breaks are dropped.");
+  const hf=(($("wpHeader")||{}).textContent||"").trim() || (($("wpFooter")||{}).textContent||"").trim();
+  if(hf) w.push("Header/footer text is dropped in text/Markdown export.");
+  if(!w.length) w.push("Headings, bold, italic, lists, quotes and links are kept in Markdown; plain text keeps words only.");
+  return w;
+}
+function pwToMarkdown(){
+  const ed=$("wpBody"); const lines=[]; let olN=0;
+  for(const el of ed.children){
+    const tag=(el.tagName||"").toLowerCase();
+    if(tag==="h1") lines.push("# "+el.textContent.trim());
+    else if(tag==="h2") lines.push("## "+el.textContent.trim());
+    else if(tag==="blockquote") lines.push("> "+el.textContent.trim());
+    else if(tag==="ul"){ for(const li of el.querySelectorAll("li")) lines.push("- "+pwInlineHtml(li).trim()); }
+    else if(tag==="ol"){ let i=0; for(const li of el.querySelectorAll("li")) lines.push((++i)+". "+pwInlineHtml(li).trim()); }
+    else if(tag==="table"){ for(const tr of el.querySelectorAll("tr")) lines.push([...tr.children].map(c=>c.textContent.trim()).join(" | ")); }
+    else if(tag==="p") lines.push(pwInlineHtml(el).trim());
+    else if(el.textContent && el.textContent.trim()) lines.push(el.textContent.trim());
+  }
+  return lines.join("\n\n");
+}
+
+function pwInlineMd(text){
+  let h=escapeHtml(text);
+  h=h.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  h=h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  h=h.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  return h;
+}
+function pwImportMarkdownText(text){
+  const lines=(text||"").replace(/\r\n/g,"\n").split("\n");
+  let html="", inUl=false, inOl=false;
+  const close=()=>{ if(inUl){ html+="</ul>"; inUl=false; } if(inOl){ html+="</ol>"; inOl=false; } };
+  for(const raw of lines){
+    const line=raw.trim();
+    if(!line){ close(); continue; }
+    if(line.startsWith("## ")){ close(); html+="<h2>"+pwInlineMd(line.slice(3))+"</h2>"; }
+    else if(line.startsWith("# ")){ close(); html+="<h1>"+pwInlineMd(line.slice(2))+"</h1>"; }
+    else if(line.startsWith("> ")){ close(); html+="<blockquote>"+pwInlineMd(line.slice(2))+"</blockquote>"; }
+    else if(/^- /.test(line)){ if(!inUl){ close(); html+="<ul>"; inUl=true; } html+="<li>"+pwInlineMd(line.slice(2))+"</li>"; }
+    else if(/^\d+\. /.test(line)){ if(!inOl){ close(); html+="<ol>"; inOl=true; } html+="<li>"+pwInlineMd(line.replace(/^\d+\. /,""))+"</li>"; }
+    else { close(); html+="<p>"+pwInlineMd(line)+"</p>"; }
+  }
+  close();
+  wpSetDoc(html||"<p></p>", $("wpName").value||"untitled.docx"); wpSaveDraft(); return true;
+}
+function pwImportPlainText(text){
+  const paras=(text||"").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  const html=paras.length? paras.map(x=>"<p>"+escapeHtml(x.replace(/\n/g," "))+"</p>").join("") : "<p></p>";
+  wpSetDoc(html, $("wpName").value||"untitled.docx"); wpSaveDraft(); return true;
+}
+function pwExportMarkdown(){ return {markdown: pwToMarkdown(), warnings: pwLossWarnings()}; }
+function pwExportText(){ return {text: ($("wpBody").innerText||$("wpBody").textContent||""), warnings: pwLossWarnings()}; }
+function pwBuildOutline(){
+  const out=[]; const heads=$("wpBody").querySelectorAll("h1,h2");
+  heads.forEach((h,i)=>{ if(!h.id) h.id="pw-h"+i; out.push({level: h.tagName==="H1"?1:2, text: h.textContent.trim(), id: h.id}); });
+  return out;
+}
+function pwRenderOutline(){
+  const list=$("pwOutlineList"); if(!list) return;
+  const o=pwBuildOutline();
+  list.innerHTML = o.length ? o.map(h=>'<button data-h="'+h.id+'" style="display:block;margin:4px 0 4px '+(h.level===2?'20px':'0')+';background:none;border:none;cursor:pointer;font-size:16px;text-align:left">'+escapeHtml(h.text||"(untitled heading)")+'</button>').join("") : '<p style="color:#666">No headings yet. Use H1 or H2 for a section.</p>';
+  list.querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>{ const t=document.getElementById(b.dataset.h); if(t && t.scrollIntoView) t.scrollIntoView(); }));
+}
+function pwWrapSelection(tag, cls, attrs){
+  const ed=$("wpBody");
+  const sel0=window.getSelection(); let saved=null;
+  try{ if(sel0 && sel0.rangeCount) saved=sel0.getRangeAt(0).cloneRange(); }catch(_){}
+  const alreadyInBody = saved && ed.contains(saved.commonAncestorContainer);
+  if(!alreadyInBody) ed.focus();
+  const sel=window.getSelection(); if(!sel || !sel.rangeCount){ if(saved){ try{ sel.removeAllRanges(); sel.addRange(saved); }catch(_){ return false; } } else return false; }
+  const r=sel.getRangeAt(0); if(!r.toString().trim()) return false; const el=document.createElement(tag); if(cls) el.className=cls;
+  if(attrs) for(const k in attrs) el.setAttribute(k, attrs[k]);
+  try{ r.surroundContents(el); }catch(e){ el.appendChild(r.extractContents()); r.insertNode(el); }
+  wpCounts(); wpSaveDraft(); return true;
+}
+function pwInsertLink(url){
+  if(!url) return false;
+  const sel=window.getSelection(); if(!sel || !sel.rangeCount) return false; if(!sel.getRangeAt(0).toString().trim()) return false;
+  return pwWrapSelection("a", "", {href:url, target:"_blank", rel:"noopener"});
+}
+function pwAddComment(text){
+  if(!text) return false;
+  const ok=pwWrapSelection("span", "pw-comment", {"data-comment": text});
+  if(ok) pwRenderComments(); return ok;
+}
+function pwRenderComments(){
+  const list=$("pwCommentList"); if(!list) return;
+  const cs=[...$("wpBody").querySelectorAll(".pw-comment")];
+  list.innerHTML = cs.length ? cs.map((c,i)=>'<div style="padding:6px 0;border-top:1px solid #ddd">'+escapeHtml(c.getAttribute("data-comment")||"")+' — <em>'+escapeHtml(c.textContent)+'</em> <button data-ci="'+i+'">Resolve</button></div>').join("") : '<p style="color:#666;font-size:14px">No comments yet.</p>';
+  list.querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>{ const c=[...$("wpBody").querySelectorAll(".pw-comment")][+b.dataset.ci]; if(c){ const parent=c.parentNode; while(c.firstChild) parent.insertBefore(c.firstChild, c); parent.removeChild(c); } pwRenderComments(); wpSaveDraft(); }));
+}
+function pwAcceptAll(){
+  const ed=$("wpBody");
+  ed.querySelectorAll("del").forEach(d=>d.remove());
+  ed.querySelectorAll("ins").forEach(n=>{ const p=n.parentNode; while(n.firstChild) p.insertBefore(n.firstChild, n); p.removeChild(n); });
+  wpCounts(); wpSaveDraft();
+}
+function pwRejectAll(){
+  const ed=$("wpBody");
+  ed.querySelectorAll("ins").forEach(n=>n.remove());
+  ed.querySelectorAll("del").forEach(n=>{ const p=n.parentNode; while(n.firstChild) p.insertBefore(n.firstChild, n); p.removeChild(n); });
+  wpCounts(); wpSaveDraft();
+}
+function pwGetHistory(){ try{ return JSON.parse(localStorage.getItem("pw-history")||"[]"); }catch(_){ return []; } }
+function pwSaveVersion(label){
+  const h=pwGetHistory();
+  h.unshift({time:new Date().toISOString(), label: label||"", name: $("wpName").value||"", html: $("wpBody").innerHTML, header: $("wpHeader").innerHTML, footer: $("wpFooter").innerHTML, words: ($("wpBody").innerText||"").trim()? ($("wpBody").innerText.trim().split(/\s+/).length):0});
+  try{ localStorage.setItem("pw-history", JSON.stringify(h.slice(0,20))); }catch(_){}
+  return h.length;
+}
+function pwRenderHistory(){
+  const list=$("pwHistoryList"); if(!list) return; const h=pwGetHistory();
+  list.innerHTML = h.length ? h.map((v,i)=>'<div style="padding:8px 0;border-top:1px solid #ddd">'+new Date(v.time).toLocaleString()+(v.label? ' — '+escapeHtml(v.label):'')+' · '+v.words+' words <button data-vi="'+i+'">Restore</button></div>').join("") : '<p style="color:#666">No versions yet. Press Save version.</p>';
+  list.querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>{ const v=pwGetHistory()[+b.dataset.vi]; if(!v) return; $("wpBody").innerHTML=v.html; $("wpHeader").innerHTML=v.header||"<p></p>"; $("wpFooter").innerHTML=v.footer||"<p></p>"; wpCounts(); wpSaveDraft(); setStatus("Restored version from "+new Date(v.time).toLocaleString()+"."); }));
+}
+function pwGetDict(){ try{ return JSON.parse(localStorage.getItem("pw-dict")||"[]"); }catch(_){ return []; } }
+function pwRenderDict(){
+  const el=$("pwDictList"); if(!el) return; const d=pwGetDict();
+  el.innerHTML = d.length ? d.map(w=>'<span style="display:inline-block;border:1px solid #ccc;border-radius:12px;padding:4px 10px;margin:2px">'+escapeHtml(w)+'</span>').join("") : '<span style="color:#666;font-size:14px">No custom words yet.</span>';
+}
+function pwBasicChecks(){
+  const text=$("wpBody").innerText||$("wpBody").textContent||""; const issues=[]; const dict=new Set(pwGetDict().map(w=>w.toLowerCase()));
+  const words=text.match(/[A-Za-z']+/g)||[];
+  for(let i=1;i<words.length;i++){ const a=words[i-1].toLowerCase(), b=words[i].toLowerCase(); if(a===b && !dict.has(a)) issues.push("Repeated word: “"+words[i]+"”."); }
+  if(/  +/.test(text)) issues.push("Double spaces found.");
+  return issues;
+}
+function pwSetTheme(v){ document.body.setAttribute("data-theme", v==="light"?"":v); try{ localStorage.setItem("pw-theme", v); }catch(_){} }
+function pwSetSize(v){ document.body.setAttribute("data-size", v); try{ localStorage.setItem("pw-size", v); }catch(_){} }
+let pwPendingExport=null;
+function pwStartExport(kind){
+  const warn=$("pwExportWarn"); const list=$("pwExportWarnList"); if(!warn||!list) return;
+  const w=pwLossWarnings(); pwPendingExport=kind;
+  list.innerHTML="<ul>"+w.map(x=>"<li>"+escapeHtml(x)+"</li>").join("")+"</ul>"; warn.hidden=false;
+}
+function pwDoExport(){
+  if(!pwPendingExport) return;
+  try{
+    if(pwPendingExport==="txt"){ const r=pwExportText(); downloadBlob(new Blob([r.text],{type:"text/plain"}), ($("wpName").value||"untitled").replace(/\.docx$/i,"")+".txt"); }
+    else if(pwPendingExport==="md"){ const r=pwExportMarkdown(); downloadBlob(new Blob([r.markdown],{type:"text/markdown"}), ($("wpName").value||"untitled").replace(/\.docx$/i,"")+".md"); }
+  }catch(e){ setStatus("Export failed: "+e.message); }
+  $("pwExportWarn").hidden=true; pwPendingExport=null;
+}
+
+function initWpStandalone(){
+  try{
+    const saved=localStorage.getItem("wp-editor"), nm=localStorage.getItem("wp-name");
+    if(saved!==null) $("wpBody").innerHTML=saved;
+    if(nm) $("wpName").value=nm;
+    const hd=localStorage.getItem("wp-header"); if(hd!==null) $("wpHeader").innerHTML=hd;
+    const ft=localStorage.getItem("wp-footer"); if(ft!==null) $("wpFooter").innerHTML=ft;
+    const pn=localStorage.getItem("wp-pagenum"); if(pn!==null) $("wpPageNum").checked=pn==="1";
+    const pp=localStorage.getItem("wp-pagepos"); if(pp) $("wpPagePos").value=pp;
+    const mg=localStorage.getItem("wp-margins"); if(mg){ const inches=parseFloat(mg); if(inches>=0.25 && inches<=2){ wpMarTwips=Math.round(inches*1440); try{ document.documentElement.style.setProperty("--wp-margin", inches+"in"); const ps=$("wpPageStyle"); if(ps) ps.textContent="@page{size:Letter;margin:"+inches+"in}"; }catch(_){} } }
+  }catch(_){}
+  ["wpBody","wpHeader","wpFooter"].forEach(id=>{ const el=$(id); if(el) el.addEventListener("focus", ()=>{ wpActiveEditor=el; }); });
+  ["wpHeader","wpFooter"].forEach(id=>{ const el=$(id); if(el) el.addEventListener("input", ()=>{ wpSaveDraft(); }); });
+  $("wpBody").addEventListener("input", ()=>{ wpCounts(); clearTimeout(wpTimer); wpTimer=setTimeout(()=>{ try{ localStorage.setItem("wp-editor", $("wpBody").innerHTML); localStorage.setItem("wp-name", $("wpName").value); }catch(_){} }, 500); });
+  document.querySelectorAll("[data-wpfmt]").forEach(b=>b.addEventListener("click", ()=>wpFmt(b.dataset.wpfmt)));
+  $("wpClearFmt").onclick=()=>{ wpActive().focus(); document.execCommand("removeFormat", false, null); document.execCommand("formatBlock", false, "p"); wpCounts(); };
+  $("wpInsTable").onclick=()=>{
+    const r=Math.min(20, Math.max(1, parseInt($("wpTblRows").value||"3", 10)||3));
+    const c=Math.min(10, Math.max(1, parseInt($("wpTblCols").value||"3", 10)||3));
+    let t='<table border="1" style="border-collapse:collapse;width:100%;margin:8px 0">';
+    for(let i=0;i<r;i++){ t+='<tr>'; for(let j=0;j<c;j++) t+='<td style="border:1px solid #999;padding:6px 8px;min-width:60px"><br></td>'; t+='</tr>'; }
+    t+='</table><p></p>';
+    wpActive().focus();
+    if(!document.execCommand("insertHTML", false, t)){ wpActive().insertAdjacentHTML("beforeend", t); }
+    wpCounts();
+  };
+  $("wpOpenFile").onclick=()=>$("wpOpenFileInput").click();
+  $("wpOpenFileInput").addEventListener("change", async()=>{
+    const f=$("wpOpenFileInput").files[0]; $("wpOpenFileInput").value=""; if(!f) return;
+    if(!/\.docx$/i.test(f.name)){ setStatus("That file is not a .docx — pick a Word document."); return; }
+    await wpLoadDocxFile(f, f.name);
+  });
+  $("wpNew").onclick=()=>{ wpSetDoc("<p></p>", "untitled.docx"); $("wpHeader").innerHTML="<p></p>"; $("wpFooter").innerHTML="<p></p>"; $("wpPageNum").checked=false; wpSaveDraft(); $("wpBody").focus(); setStatus("New document. Type, format, then Download .docx."); };
+  $("wpDownload").onclick=async()=>{ try{ const blob=await wpBuildDocxBlob(); const n=wpFileName(); downloadBlob(blob, n); setStatus("Downloaded \u201c"+n+"\u201d."); }catch(e){ setStatus("Could not build the document: "+e.message); } };
+  $("wpPrint").onclick=()=>window.print();
+  $("wpFont").onchange=()=>{ const v=$("wpFont").value; if(!v) return; wpActive().focus(); document.execCommand("fontName", false, v); wpCounts(); };
+  $("wpSize").onchange=()=>{ const v=$("wpSize").value; if(!v) return; wpActive().focus(); document.execCommand("fontSize", false, v); wpCounts(); };
+  $("wpColor").onchange=()=>{ wpActive().focus(); document.execCommand("foreColor", false, $("wpColor").value); wpCounts(); };
+  $("wpHilite").onchange=()=>{ wpActive().focus(); document.execCommand("hiliteColor", false, $("wpHilite").value); wpCounts(); };
+  $("wpLineSpacing").onchange=()=>{ const v=$("wpLineSpacing").value; if(!v) return; wpActive().querySelectorAll("p,h1,h2,li,div").forEach(el=>{ el.style.lineHeight=v; }); wpCounts(); wpSaveDraft(); };
+  $("wpInsDate").onclick=()=>{ wpActive().focus(); const d=new Date().toLocaleDateString(); try{ if(document.execCommand && document.execCommand("insertText", false, d)){ wpCounts(); return; } }catch(_){} wpActive().insertAdjacentHTML("beforeend", d); wpCounts(); };
+  $("wpFindNext").onclick=wpFindNext;
+  $("wpReplaceOne").onclick=wpReplaceOne;
+  $("wpReplaceAll").onclick=wpReplaceAll;
+  document.querySelectorAll("[data-wptpl]").forEach(b=>b.addEventListener("click", ()=>{
+    const kind=b.dataset.wptpl;
+    const cur=($("wpBody").innerText||"");
+    if(cur.trim() && typeof window.confirm==="function"){
+      try{ if(!window.confirm("Replace the current document with the "+b.textContent+" template?")) return; }catch(_){}
+    }
+    wpSetDoc(wpTemplateHtml(kind), wpTemplateName(kind));
+    $("wpBody").focus(); setStatus("Loaded the "+b.textContent+" template. Replace the bracketed placeholders.");
+  }));
+  $("wpListLetter").onclick=()=>wpApplyListType("a");
+  $("wpListRoman").onclick=()=>wpApplyListType("i");
+  $("wpChecklist").onclick=()=>{ const t='<ul style="list-style:none;margin-left:0;padding-left:0"><li>\u2610 </li><li>\u2610 </li><li>\u2610 </li></ul><p></p>'; wpActive().focus(); try{ if(document.execCommand && document.execCommand("insertHTML", false, t)){ wpCounts(); return; } }catch(_){} wpActive().insertAdjacentHTML("beforeend", t); wpCounts(); };
+  $("wpIndent").onclick=()=>{ wpActive().focus(); document.execCommand("indent", false, null); wpCounts(); };
+  $("wpOutdent").onclick=()=>{ wpActive().focus(); document.execCommand("outdent", false, null); wpCounts(); };
+  $("wpPaletteBtn").onclick=wpOpenPalette;
+  $("wpInsertPageBtn").onclick=wpInsertPage;
+  $("wpDeletePageBtn").onclick=wpDeletePage;
+  $("wpPalette").addEventListener("click", (e)=>{ if(e.target.id==="wpPalette") wpClosePalette(); });
+  $("wpPaletteInput").addEventListener("input", ()=>wpPaletteRender($("wpPaletteInput").value));
+  $("wpPaletteInput").addEventListener("keydown", (e)=>{
+    if(e.key==="ArrowDown"){ e.preventDefault(); if(wpPaletteFiltered.length){ wpPaletteSel=(wpPaletteSel+1)%wpPaletteFiltered.length; wpPaletteDraw(); } }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); if(wpPaletteFiltered.length){ wpPaletteSel=(wpPaletteSel-1+wpPaletteFiltered.length)%wpPaletteFiltered.length; wpPaletteDraw(); } }
+    else if(e.key==="Enter"){ e.preventDefault(); wpPaletteRun(wpPaletteSel); }
+    else if(e.key==="Escape"){ wpClosePalette(); }
+  });
+  document.addEventListener("keydown", (e)=>{ if((e.ctrlKey||e.metaKey) && e.key && e.key.toLowerCase()==="k"){ e.preventDefault(); wpOpenPalette(); } });
+  document.addEventListener("selectionchange", ()=>{ try{ wpUpdatePageIndicator(); }catch(_){} });
+  $("wpBody").addEventListener("input", ()=>{ wpRenumberPages(); });
+  // Professional Word wiring
+  try{
+    const clean=localStorage.getItem("pw-clean"); const draft=localStorage.getItem("wp-editor");
+    if(clean==="0" && draft && draft.replace(/<[^>]+>/g,"").trim()){
+      const r=$("pwRecovery"); if(r){ r.hidden=false; $("pwRecoveryText").textContent="Your last draft was saved locally at "+(localStorage.getItem("pw-recovery-time")||"your last edit")+". It is loaded below."; }
+    }
+    const th=localStorage.getItem("pw-theme"); if(th){ $("pwThemeSel").value=th; pwSetTheme(th); }
+    const sz=localStorage.getItem("pw-size"); if(sz){ $("pwSizeSel").value=sz; pwSetSize(sz); }
+    pwRenderDict(); pwRenderComments();
+  }catch(_){}
+  $("pwOutlineBtn").onclick=()=>pwTogglePanel("pwOutlinePanel", $("pwOutlineBtn"));
+  $("pwReviewBtn").onclick=()=>{ pwTogglePanel("pwReviewPanel", $("pwReviewBtn")); pwRenderComments(); };
+  $("pwLayoutBtn").onclick=()=>pwTogglePanel("pwLayoutPanel", $("pwLayoutBtn"));
+  $("pwFindBtn").onclick=()=>pwTogglePanel("pwFindPanel", $("pwFindBtn"));
+  $("pwHistoryBtn").onclick=()=>pwTogglePanel("pwHistoryPanel", $("pwHistoryBtn"));
+  $("pwSettingsBtn").onclick=()=>pwTogglePanel("pwSettingsPanel", $("pwSettingsBtn"));
+  $("pwTplBtn").onclick=()=>{ const b=$("pwTplBar"); b.hidden=!b.hidden; $("pwTplBtn").setAttribute("aria-expanded", String(!b.hidden)); };
+  $("pwSaveVersionBtn").onclick=()=>{ pwSaveVersion("Manual save"); setStatus("Version saved on this device."); };
+  $("pwLinkBtn").onclick=()=>{ const u=typeof window.prompt==="function"? window.prompt("Link address (https://…):","https://") : null; if(u) { if(pwInsertLink(u)) setStatus("Link added."); else setStatus("Select text first, then add a link."); } };
+  $("pwQuoteBtn").onclick=()=>{ wpActive().focus(); try{ document.execCommand("formatBlock", false, "blockquote"); }catch(_){} wpCounts(); wpSaveDraft(); };
+  $("pwMarkIns").onclick=()=>{ if(!pwWrapSelection("ins")) setStatus("Select text first, then mark it."); };
+  $("pwMarkDel").onclick=()=>{ if(!pwWrapSelection("del")) setStatus("Select text first, then mark it."); };
+  $("pwAcceptAll").onclick=pwAcceptAll; $("pwRejectAll").onclick=pwRejectAll;
+  $("pwAddCommentBtn").onclick=()=>{ const t=$("pwCommentText").value.trim(); if(!t){ setStatus("Type a comment first."); return; } if(pwAddComment(t)){ $("pwCommentText").value=""; setStatus("Comment added."); } else setStatus("Select text first, then add a comment."); };
+  $("pwPrintPreviewBtn").onclick=()=>window.print();
+  $("pwMarginSel").onchange=()=>wpApplyMargins(parseFloat($("pwMarginSel").value));
+  $("pwKeepDraft").onclick=()=>{ $("pwRecovery").hidden=true; try{ localStorage.setItem("pw-clean","0"); }catch(_){} };
+  $("pwDiscardDraft").onclick=()=>{ $("wpBody").innerHTML="<p></p>"; $("pwRecovery").hidden=true; wpCounts(); wpSaveDraft(); try{ localStorage.setItem("pw-clean","1"); }catch(_){} };
+  $("pwThemeSel").onchange=()=>pwSetTheme($("pwThemeSel").value);
+  $("pwSizeSel").onchange=()=>pwSetSize($("pwSizeSel").value);
+  $("pwSpellChk").onchange=()=>{ ["wpBody","wpHeader","wpFooter"].forEach(id=>{ const e=$(id); if(e) e.spellcheck=$("pwSpellChk").checked; }); };
+  $("pwDictAdd").onclick=()=>{ const w=$("pwDictWord").value.trim(); if(!w) return; const d=pwGetDict(); if(!d.includes(w)) d.push(w); try{ localStorage.setItem("pw-dict", JSON.stringify(d)); }catch(_){} $("pwDictWord").value=""; pwRenderDict(); };
+  $("pwBasicCheckBtn").onclick=()=>{ const issues=pwBasicChecks(); $("pwCheckList").innerHTML=issues.length? "<ul>"+issues.map(x=>"<li>"+escapeHtml(x)+"</li>").join("")+"</ul>" : "<p style='color:#2a7a2a'>No repeated words or double spaces found.</p>"; };
+  $("pwCloudChk").onchange=()=>{ if($("pwCloudChk").checked) setStatus("Cloud sync is not connected in this file — your document stays on this device."); };
+  $("pwAiChk").onchange=()=>{ if($("pwAiChk").checked) setStatus("AI is on in name only here: no service is connected, so nothing will be rewritten."); };
+  $("pwAiSuggestBtn").onclick=()=>{ $("pwAiNote").textContent="AI is optional and selection-based. No AI service is connected in this file, so no suggestion is generated and nothing is changed. Any future suggestion would appear as a proposal for your approval."; };
+  $("pwImportBtn").onclick=()=>$("pwImportInput").click();
+  $("pwImportInput").addEventListener("change", async()=>{ const f=$("pwImportInput").files[0]; $("pwImportInput").value=""; if(!f) return; const t=await f.text(); if(/\.md$/i.test(f.name)) pwImportMarkdownText(t); else pwImportPlainText(t); setStatus("Opened \u201c"+f.name+"\u201d as text. Download .docx to save it in Word format."); });
+  $("pwExportTxt").onclick=()=>pwStartExport("txt"); $("pwExportMd").onclick=()=>pwStartExport("md"); $("pwExportPdf").onclick=()=>window.print();
+  $("pwExportConfirm").onclick=pwDoExport; $("pwExportCancel").onclick=()=>{ $("pwExportWarn").hidden=true; pwPendingExport=null; };
+  $("wpDownload").addEventListener("click", ()=>{ try{ localStorage.setItem("pw-clean","1"); }catch(_){} pwSaveVersion("Downloaded .docx"); });
+  $("wpBody").addEventListener("input", ()=>{ try{ localStorage.setItem("pw-recovery-time", new Date().toLocaleString()); }catch(_){} });
+  wpRenumberPages();
+  wpCounts();
+}
+initWpStandalone();
+
+</script>
+</body>
+</html>

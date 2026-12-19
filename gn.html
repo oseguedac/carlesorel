@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global News Dashboard - Live Updates</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-radius: 0 0 10px 10px;
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo i {
+            font-size: 2.5rem;
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-bar input {
+            padding: 12px 15px;
+            border: none;
+            border-radius: 30px;
+            width: 300px;
+            font-size: 1rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-bar button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .search-bar button:hover {
+            background: #ff5252;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .category-filters {
+            display: flex;
+            gap: 10px;
+        }
+
+        .category-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 30px;
+            background: #e9ecef;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .category-btn.active {
+            background: #4dabf7;
+            color: white;
+        }
+
+        .category-btn:hover:not(.active) {
+            background: #dee2e6;
+        }
+
+        .location-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .location-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 30px;
+            background: #e9ecef;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .location-btn.active {
+            background: #51cf66;
+            color: white;
+        }
+
+        .location-btn:hover:not(.active) {
+            background: #dee2e6;
+        }
+
+        .news-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+        }
+
+        .main-news {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .section-title {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-title h2 {
+            font-size: 1.5rem;
+            color: #1e3c72;
+        }
+
+        .section-title span {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .news-list {
+            padding: 20px;
+        }
+
+        .news-item {
+            display: flex;
+            gap: 20px;
+            padding: 20px 0;
+            border-bottom: 1px solid #e9ecef;
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+
+        .news-item:hover {
+            transform: translateX(5px);
+            background-color: #f8f9fa;
+        }
+
+        .news-item:last-child {
+            border-bottom: none;
+        }
+
+        .news-image {
+            width: 200px;
+            height: 120px;
+            border-radius: 8px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .news-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .news-content {
+            flex: 1;
+        }
+
+        .news-category {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .disaster {
+            background: #ffa8a8;
+            color: #c92a2a;
+        }
+
+        .politics {
+            background: #a5d8ff;
+            color: #1864ab;
+        }
+
+        .war {
+            background: #ffc9c9;
+            color: #c92a2a;
+        }
+
+        .general {
+            background: #d8f5a2;
+            color: #5c940d;
+        }
+
+        .news-content h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #343a40;
+        }
+
+        .news-content p {
+            color: #6c757d;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        .news-meta {
+            display: flex;
+            justify-content: space-between;
+            color: #868e96;
+            font-size: 0.85rem;
+        }
+
+        .news-source {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .read-more {
+            color: #4dabf7;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .read-more:hover {
+            text-decoration: underline;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .alert-item {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+        }
+
+        .alert-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .alert-item:last-child {
+            border-bottom: none;
+        }
+
+        .alert-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .earthquake {
+            background: #ff6b6b;
+        }
+
+        .flood {
+            background: #4dabf7;
+        }
+
+        .fire {
+            background: #ff922b;
+        }
+
+        .alert-content h4 {
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .alert-content p {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .trending-list {
+            padding: 0;
+        }
+
+        .trending-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+        }
+
+        .trending-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .trending-item:last-child {
+            border-bottom: none;
+        }
+
+        .trending-number {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #adb5bd;
+        }
+
+        .trending-content h4 {
+            font-size: 0.95rem;
+            margin-bottom: 5px;
+        }
+
+        .trending-content p {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 0.9rem;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #6c757d;
+        }
+
+        .loading i {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #4dabf7;
+        }
+
+        .error-message {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #51cf66;
+        }
+
+        .status-indicator.offline {
+            background: #ff6b6b;
+        }
+
+        @media (max-width: 992px) {
+            .news-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .search-bar {
+                width: 100%;
+            }
+            
+            .search-bar input {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .category-filters {
+                flex-wrap: wrap;
+            }
+            
+            .news-item {
+                flex-direction: column;
+            }
+            
+            .news-image {
+                width: 100%;
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-newspaper"></i>
+                    <h1>Global News Hub</h1>
+                </div>
+                <div class="search-bar">
+                    <input type="text" placeholder="Search for news...">
+                    <button><i class="fas fa-search"></i> Search</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="api-status">
+            <div class="status-indicator" id="apiStatus"></div>
+            <span id="apiStatusText">Fetching live news data...</span>
+        </div>
+
+        <div class="controls">
+            <div class="category-filters">
+                <button class="category-btn active">All News</button>
+                <button class="category-btn">Disasters</button>
+                <button class="category-btn">Politics</button>
+                <button class="category-btn">War & Conflict</button>
+                <button class="category-btn">Local</button>
+            </div>
+            <div class="location-selector">
+                <button class="location-btn active">Global</button>
+                <button class="location-btn">Local</button>
+            </div>
+        </div>
+
+        <div class="news-container">
+            <div class="main-news">
+                <div class="section-title">
+                    <h2>Breaking News</h2>
+                    <span id="lastUpdated">Updated just now</span>
+                </div>
+                <div class="news-list" id="newsList">
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>Loading latest news...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="section-title">
+                        <h2>Emergency Alerts</h2>
+                    </div>
+                    <div class="alert-list" id="alertList">
+                        <!-- Alerts will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="section-title">
+                        <h2>Trending Topics</h2>
+                    </div>
+                    <div class="trending-list" id="trendingList">
+                        <!-- Trending topics will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>Global News Hub &copy; 2026 | Live via BBC, NPR, NYT &amp; Google News (rss2json, no API key) | Providing timely updates on global events, disasters, and political developments</p>
+        </div>
+    </footer>
+
+    <script>
+// Real news: free RSS feeds via rss2json (no API key needed).
+        // Direct RSS fetch from a browser is blocked by CORS, and NewsAPI
+        // needs a paid key (the old 'demo' key never worked). rss2json
+        // converts RSS to JSON and allows browser fetches. Fallback is
+        // AllOrigins raw RSS parsed locally if rss2json is down.
+        const RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url=';
+        const ALLORIGINS = 'https://api.allorigins.win/raw?url=';
+
+        const FEEDS = {
+            all: [
+                'https://feeds.bbci.co.uk/news/rss.xml',
+                'https://feeds.npr.org/1001/rss.xml',
+                'https://rss.nytimes.com/services/xml/rss/nyt/World.xml'
+            ],
+            politics: ['https://feeds.bbci.co.uk/news/politics/rss.xml'],
+            war: ['https://news.google.com/rss/search?q=war%20Ukraine%20Gaza%20conflict&hl=en-US&gl=US&ceid=US:en'],
+            disaster: ['https://news.google.com/rss/search?q=earthquake%20flood%20wildfire%20hurricane%20tsunami&hl=en-US&gl=US&ceid=US:en'],
+            local: ['https://news.google.com/rss/search?q=Santa%20Rosa%20California%20Sonoma%20County&hl=en-US&gl=US&ceid=US:en']
+        };
+        const CATEGORY_KEYS = { 'All News': 'all', 'Disasters': 'disaster', 'Politics': 'politics', 'War & Conflict': 'war', 'Local': 'local' };
+
+        let currentCategory = 'all';
+        let currentLocation = 'global';
+        let currentQuery = '';
+
+        const newsList = document.getElementById('newsList');
+        const alertList = document.getElementById('alertList');
+        const trendingList = document.getElementById('trendingList');
+        const apiStatus = document.getElementById('apiStatus');
+        const apiStatusText = document.getElementById('apiStatusText');
+        const lastUpdated = document.getElementById('lastUpdated');
+
+        function cleanText(html) {
+            if (!html) return '';
+            const div = document.createElement('div');
+            div.innerHTML = html;
+            return (div.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+        function timeAgo(pubDate) {
+            const d = new Date(pubDate);
+            if (isNaN(d)) return '';
+            const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+            if (mins < 60) return mins <= 1 ? 'just now' : mins + ' min ago';
+            const hrs = Math.round(mins / 60);
+            if (hrs < 24) return hrs + (hrs === 1 ? ' hour ago' : ' hours ago');
+            return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        }
+        function categoryFor(title, desc) {
+            const t = ((title || '') + ' ' + (desc || '')).toLowerCase();
+            if (/(earthquake|tsunami|flood|wildfire|hurricane|tornado|storm|eruption|landslide|drought)/.test(t)) return 'disaster';
+            if (/(war|ukraine|gaza|israel|hamas|troops|military|airstrike|conflict|ceasefire)/.test(t)) return 'war';
+            if (/(election|president|congress|parliament|senate|minister|prime minister|white house|supreme court)/.test(t)) return 'politics';
+            return 'general';
+        }
+        function sourceFrom(item, feedTitle) {
+            // Google News titles end with " - Source Name"
+            const m = (item.title || '').match(/\s-\s([^-]+)$/);
+            if (item.link && item.link.includes('news.google.com') && m) return m[1].trim();
+            const ft = (feedTitle || '').toLowerCase();
+            if (ft.includes('bbc')) return 'BBC News';
+            if (ft.includes('npr')) return 'NPR';
+            if (ft.includes('nyt') || ft.includes('new york times')) return 'NYT';
+            if (ft.includes('guardian')) return 'The Guardian';
+            return (feedTitle || 'News').replace('NPR Topics: ', '').replace('NYT > ', '');
+        }
+        function titleClean(title) {
+            return (title || '').replace(/\s-\s[^-]+$/, '').trim() || title;
+        }
+        function normalize(item, feedTitle) {
+            const desc = cleanText(item.description || item.content || '');
+            return {
+                title: titleClean(item.title),
+                summary: desc.length > 220 ? desc.slice(0, 220) + '…' : desc,
+                category: categoryFor(item.title, desc),
+                image: item.thumbnail || (item.enclosure && item.enclosure.thumbnail) || '',
+                source: sourceFrom(item, feedTitle),
+                time: timeAgo(item.pubDate),
+                date: new Date(item.pubDate).getTime() || 0,
+                url: item.link || '#'
+            };
+        }
+        async function fetchFeedViaAllOrigins(rssUrl) {
+            const res = await fetch(ALLORIGINS + encodeURIComponent(rssUrl));
+            if (!res.ok) throw new Error('AllOrigins HTTP ' + res.status);
+            const xml = await res.text();
+            const doc = new DOMParser().parseFromString(xml, 'text/xml');
+            const feedTitle = (doc.querySelector('channel > title') || {}).textContent || 'News';
+            return Array.from(doc.querySelectorAll('item')).slice(0, 10).map(el => {
+                const txt = s => (el.querySelector(s) || {}).textContent || '';
+                const media = el.querySelector('thumbnail');
+                return normalize({
+                    title: txt('title'), description: txt('description'),
+                    link: txt('link'), pubDate: txt('pubDate'),
+                    thumbnail: media ? media.getAttribute('url') : ''
+                }, feedTitle);
+            });
+        }
+        async function fetchFeed(rssUrl) {
+            try {
+                const res = await fetch(RSS2JSON + encodeURIComponent(rssUrl));
+                if (!res.ok) throw new Error('rss2json HTTP ' + res.status);
+                const data = await res.json();
+                if (data.status !== 'ok' || !data.items) throw new Error('rss2json: ' + (data.message || 'bad feed'));
+                return data.items.slice(0, 10).map(it => normalize(it, data.feed && data.feed.title));
+            } catch (e) {
+                console.warn('rss2json failed, trying AllOrigins for', rssUrl, e);
+                return fetchFeedViaAllOrigins(rssUrl);
+            }
+        }
+        function googleNewsSearchUrl(q) {
+            return 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=en-US&gl=US&ceid=US:en';
+        }
+        async function fetchNews() {
+            newsList.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><p>Loading latest news...</p></div>';
+            apiStatusText.textContent = 'Fetching live news data...';
+            try {
+                let urls;
+                if (currentQuery) urls = [googleNewsSearchUrl(currentQuery)];
+                else if (currentLocation === 'local') urls = FEEDS.local;
+                else urls = FEEDS[currentCategory] || FEEDS.all;
+                const results = await Promise.allSettled(urls.map(fetchFeed));
+                let items = [];
+                results.forEach(r => { if (r.status === 'fulfilled') items = items.concat(r.value); });
+                const seen = new Set();
+                items = items.filter(it => {
+                    const k = (it.url || it.title).toLowerCase();
+                    if (seen.has(k)) return false; seen.add(k); return !!it.title;
+                }).sort((a, b) => b.date - a.date).slice(0, 12);
+                if (!items.length) throw new Error('No items returned from any feed');
+                renderNewsItems(items);
+                populateAlerts(items);
+                populateTrending(items);
+                updateApiStatus(true);
+                lastUpdated.textContent = 'Updated at ' + new Date().toLocaleTimeString();
+            } catch (error) {
+                console.error('Error fetching news:', error);
+                updateApiStatus(false);
+                newsList.innerHTML = '<div class="error-message"><p>Unable to load news at this time. Please try again later.</p></div>';
+            }
+        }
+        function updateApiStatus(online) {
+            if (online) {
+                apiStatus.className = 'status-indicator';
+                apiStatusText.textContent = 'Connected to live news feeds (BBC, NPR, NYT, Google News)';
+            } else {
+                apiStatus.className = 'status-indicator offline';
+                apiStatusText.textContent = 'News services temporarily unavailable';
+            }
+        }
+        function renderNewsItems(newsArray) {
+            newsList.innerHTML = '';
+            if (newsArray.length === 0) {
+                newsList.innerHTML = '<div class="loading"><p>No news found for your selection.</p></div>';
+                return;
+            }
+            newsArray.forEach(news => {
+                let categoryClass = '', categoryText = '';
+                switch (news.category) {
+                    case 'disaster': categoryClass = 'disaster'; categoryText = 'Disaster'; break;
+                    case 'politics': categoryClass = 'politics'; categoryText = 'Politics'; break;
+                    case 'war': categoryClass = 'war'; categoryText = 'War & Conflict'; break;
+                    default: categoryClass = 'general'; categoryText = 'General';
+                }
+                const newsItem = document.createElement('div');
+                newsItem.className = 'news-item';
+                newsItem.innerHTML =
+                    '<div class="news-image">' +
+                    '<img src="' + (news.image || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80') + '" alt="" onerror="this.src=\'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80\'">' +
+                    '</div>' +
+                    '<div class="news-content">' +
+                    '<span class="news-category ' + categoryClass + '">' + categoryText + '</span>' +
+                    '<h3></h3><p></p>' +
+                    '<div class="news-meta"><span class="news-source"><i class="fas fa-newspaper"></i> </span><span>' + news.time + '</span></div>' +
+                    '<a href="' + news.url.replace(/"/g, '%22') + '" class="read-more" target="_blank" rel="noopener">Read full article <i class="fas fa-arrow-right"></i></a>' +
+                    '</div>';
+                newsItem.querySelector('h3').textContent = news.title;
+                newsItem.querySelector('p').textContent = news.summary;
+                newsItem.querySelector('.news-source').appendChild(document.createTextNode(news.source));
+                newsList.appendChild(newsItem);
+            });
+        }
+        async function populateAlerts(items) {
+            // Alerts come only from disaster stories already loaded plus the
+            // USGS quake feed. No extra rss2json call here: the free tier
+            // rate-limits (HTTP 423) when the page fires too many at once,
+            // and ordinary headlines must never pose as emergency alerts.
+            const disaster = items.filter(i => i.category === 'disaster').slice(0, 3);
+            const list = disaster;
+            // Try USGS for a real quake alert; silently skip if none today.
+            try {
+                const res = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson');
+                const data = await res.json();
+                const quakes = (data.features || []).slice(0, 1).map(f => ({
+                    type: 'earthquake', title: 'Earthquake: ' + f.properties.place,
+                    description: 'Magnitude ' + f.properties.mag + ' — ' + timeAgo(f.properties.time),
+                    link: f.properties.url
+                }));
+                if (quakes.length) { renderAlerts(quakes.concat(list.map(toAlert)).slice(0, 3)); return; }
+            } catch (e) { /* no quake feed, fall through to news alerts */ }
+            if (!list.length) {
+                renderAlerts([{ type: 'earthquake', title: 'No active disaster alerts', description: 'No major earthquakes, floods or wildfires in the latest feeds', link: 'https://earthquake.usgs.gov/' }]);
+                return;
+            }
+            renderAlerts(list.map(toAlert));
+            function toAlert(it) {
+                return { type: it.category === 'disaster' ? (/(flood|rain)/i.test(it.title) ? 'flood' : /(fire)/i.test(it.title) ? 'fire' : 'earthquake') : 'earthquake', title: it.title, description: it.source + ' — ' + it.time, link: it.url };
+            }
+        }
+        function renderAlerts(alerts) {
+            alertList.innerHTML = '';
+            alerts.forEach(alert => {
+                const alertItem = document.createElement('div');
+                alertItem.className = 'alert-item';
+                alertItem.innerHTML = '<div class="alert-icon ' + alert.type + '"><i class="fas fa-' + (alert.type === 'earthquake' ? 'mountain' : alert.type === 'flood' ? 'water' : 'fire') + '"></i></div><div class="alert-content"><h4></h4><p></p></div>';
+                alertItem.querySelector('h4').textContent = alert.title;
+                alertItem.querySelector('p').textContent = alert.description;
+                alertItem.addEventListener('click', () => window.open(alert.link, '_blank'));
+                alertList.appendChild(alertItem);
+            });
+        }
+        function populateTrending(items) {
+            trendingList.innerHTML = '';
+            items.slice(0, 4).forEach((topic, i) => {
+                const el = document.createElement('div');
+                el.className = 'trending-item';
+                el.innerHTML = '<div class="trending-number">' + (i + 1) + '</div><div class="trending-content"><h4></h4><p></p></div>';
+                el.querySelector('h4').textContent = topic.title;
+                el.querySelector('p').textContent = topic.source + ' — ' + topic.time;
+                el.addEventListener('click', () => window.open(topic.url, '_blank'));
+                trendingList.appendChild(el);
+            });
+        }
+        fetchNews();
+        const categoryButtons = document.querySelectorAll('.category-btn');
+        const locationButtons = document.querySelectorAll('.location-btn');
+        categoryButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                categoryButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                currentCategory = CATEGORY_KEYS[button.textContent.trim()] || 'all';
+                currentQuery = '';
+                document.querySelector('.search-bar input').value = '';
+                fetchNews();
+            });
+        });
+        locationButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                locationButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                currentLocation = button.textContent.trim().toLowerCase();
+                currentQuery = '';
+                fetchNews();
+            });
+        });
+        const searchInput = document.querySelector('.search-bar input');
+        const searchButton = document.querySelector('.search-bar button');
+        function performSearch() {
+            currentQuery = searchInput.value.trim();
+            fetchNews();
+        }
+        searchButton.addEventListener('click', performSearch);
+        searchInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') performSearch(); });
+        setInterval(fetchNews, 5 * 60 * 1000);
+    </script>
+</body>
+</html>

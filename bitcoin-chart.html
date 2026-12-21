@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitcoin Chart - Price, Volume &amp; History</title>
+<style>
+:root{
+  --btc:#f7931a; --bg:#0b0f16; --card:#141b29; --line:rgba(255,255,255,.09);
+  --txt:#e8edf5; --mut:#8b95a7; --up:#4ade80; --down:#f87171;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 40px}
+.brand{font-size:22px;font-weight:700}
+.pricerow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:6px}
+.big{font-size:44px;font-weight:700;letter-spacing:-.5px}
+.chg{font-weight:700;font-size:17px}
+.up{color:var(--up)}.down{color:var(--down)}
+.updated{font-size:12px;color:var(--mut);margin-top:2px}
+.errbar{background:#3b1010;border:1px solid var(--down);padding:10px 14px;border-radius:10px;margin:12px 0;font-size:14px}
+.views{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.views button{flex:1;min-width:0;padding:10px 0;border:1px solid var(--line);background:var(--card);
+  color:var(--txt);border-radius:999px;font-weight:600;font-size:15px;cursor:pointer}
+.views button.active{background:var(--btc);border-color:var(--btc);color:#14100a}
+.hilo-bar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.hilo-bar.show{display:flex}
+.hilo-bar label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.hilo-bar input[type=month]{background:#0b0f16;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 10px;font-size:15px;color-scheme:dark}
+.hilo-nav{display:flex;gap:6px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-left:auto}
+.legend span{display:flex;align-items:center;gap:6px}
+.ldot{width:22px;height:3px;border-radius:2px;display:inline-block}
+.ldot.hi{background:#4ade80}.ldot.lo{background:#38bdf8}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.cardhead{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.mini{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:8px;
+  padding:6px 10px;cursor:pointer;font-size:13px;margin-left:6px}
+.mini.on{background:var(--btc);border-color:var(--btc);color:#14100a;font-weight:700}
+.chartwrap{position:relative}
+#chart{width:100%;height:340px;display:block;touch-action:pan-y;cursor:crosshair}
+.tooltip{position:absolute;background:rgba(8,12,18,.94);border:1px solid var(--line);
+  border-radius:10px;padding:8px 12px;pointer-events:none;min-width:170px;z-index:5}
+.tooltip b{font-size:16px}
+.tooltip span{display:block;font-size:12px;color:var(--mut)}
+.loading{color:var(--mut);padding:6px 0}
+.tip{font-size:12.5px;color:var(--mut);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{display:flex;flex-direction:column}
+.statlabel{font-size:12px;color:var(--mut)}
+.statval{font-size:17px;font-weight:700}
+.panel .pprow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.panel .pprow:last-child{border-bottom:0}
+#pprow_price b{font-size:22px}
+.cmppt{padding:6px 0;font-size:14px;color:var(--mut)}
+.cmppt b{color:var(--txt)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.cmpres{text-align:center;padding:10px 0 4px}
+.pct{font-size:34px;font-weight:800}
+.rowline{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-top:8px;gap:8px;flex-wrap:wrap}
+.lookup{display:flex;gap:8px}
+.lookup input{flex:1;min-width:0;background:#0b0f16;border:1px solid var(--line);color:var(--txt);
+  border-radius:10px;padding:10px;font-size:15px}
+.btn{background:var(--btc);border:0;color:#14100a;font-weight:700;border-radius:10px;
+  padding:10px 18px;cursor:pointer;font-size:15px}
+.result{margin-top:10px;padding:12px;border-radius:10px;background:#0b0f16;border:1px solid var(--line)}
+.result b{font-size:24px;display:block}
+.result span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+footer{margin-top:18px;font-size:12.5px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.big{font-size:34px}#chart{height:290px}.stats{grid-template-columns:repeat(2,1fr)}.lookup{flex-direction:column}.views button{flex:1 1 22%;font-size:14px}}
+/* ------ tax ledger ------ */
+.taxgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.taxgrid label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+.taxgrid input[type=date],.taxgrid input[type=number],.taxgrid select{
+  background:#0b0f16;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font-size:15px}
+.pricecell{display:flex;gap:6px}
+.pricecell input{flex:1;min-width:0}
+.taxrow{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.txmsg{font-size:13px;color:var(--mut)}
+.txmsg.err{color:var(--down)}
+.txlist{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.txrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+.txrow:last-child{border-bottom:0}
+.txbadge{display:inline-block;min-width:44px;text-align:center;font-weight:700;font-size:12px;border-radius:6px;padding:2px 6px;margin-right:8px}
+.txbuy{background:#12331c;color:#4ade80}
+.txsell{background:#3b1010;color:#f87171}
+.txdel{background:none;border:0;color:var(--mut);cursor:pointer;font-size:16px;padding:4px 8px}
+.yrlabel{font-size:14px;color:var(--mut)}
+.yrlabel select{background:#0b0f16;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px;font-size:14px}
+.taxsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.sumstat{background:#0b0f16;border:1px solid var(--line);border-radius:10px;padding:10px}
+.sumstat .statlabel{font-size:12px;color:var(--mut)}
+.sumstat .statval{font-size:19px;font-weight:700;display:block}
+.termsplit{margin:6px 0;font-size:14px;color:var(--mut)}
+.salestable{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.salestable th,.salestable td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+.salestable th:first-child,.salestable td:first-child{text-align:left}
+.taxwarn{background:#2b1a06;border:1px solid var(--btc);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+.disclaimer{font-size:12px;color:var(--mut);margin-top:10px}
+.importbox{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;background:#0b0f16}
+.importbox.dragover{border-color:var(--btc);background:#1a1206}
+.importrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.importprev{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.importprevhead{background:#141b29;padding:8px 12px;font-size:13.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.importtablewrap{max-height:280px;overflow:auto}
+.importtable{width:100%;border-collapse:collapse;font-size:13px}
+.importtable th,.importtable td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.importtable th:first-child,.importtable td:first-child{text-align:left}
+.importerr{font-size:12.5px;color:var(--down);margin-top:6px}
+.filelabel{display:inline-block}
+@media(max-width:640px){.taxgrid{grid-template-columns:1fr 1fr}.taxsum{grid-template-columns:1fr}}
+#printReport{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  body *:not(#printReport):not(#printReport *){visibility:hidden}
+  #printReport{display:block!important;position:absolute;left:0;top:0;width:100%;
+    padding:24px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  #printReport h1{font-size:22px;margin:0 0 4px}
+  #printReport h2{font-size:16px;margin:18px 0 6px;border-bottom:1px solid #999;padding-bottom:4px}
+  #printReport table{width:100%;border-collapse:collapse;font-size:12px}
+  #printReport th,#printReport td{border:1px solid #999;padding:5px 8px;text-align:right}
+  #printReport th:first-child,#printReport td:first-child{text-align:left}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">&#8383; Bitcoin Chart</div>
+    <div class="pricerow">
+      <div id="priceBig" class="big">&mdash;</div>
+      <div id="priceChange" class="chg"></div>
+    </div>
+    <div id="updatedAt" class="updated">Fetching live price&hellip;</div>
+  </header>
+
+  <div id="errbar" class="errbar" style="display:none"></div>
+
+  <nav id="views" class="views" aria-label="Time range">
+    <button data-view="live" class="active">Live</button>
+    <button data-view="hour1">1 Hour</button>
+    <button data-view="day">Day</button>
+    <button data-view="priorday">Prior Day</button>
+    <button data-view="week">Week</button>
+    <button data-view="month">Month</button>
+    <button data-view="hilomonth">High/Low Month</button>
+    <button data-view="year">Year</button>
+  </nav>
+
+  <div id="hiloBar" class="hilo-bar">
+    <label>Month
+      <input type="month" id="hiloMonth" min="2015-05" aria-label="Choose month for daily high and low">
+    </label>
+    <span class="hilo-nav">
+      <button id="hiloPrev" class="mini" title="Previous month">&#8592; Prev</button>
+      <button id="hiloNext" class="mini" title="Next month">Next &#8594;</button>
+      <button id="hiloThis" class="mini" title="Current month">This month</button>
+    </span>
+    <span class="legend">
+      <span><i class="ldot hi"></i> Daily high</span>
+      <span><i class="ldot lo"></i> Daily low</span>
+    </span>
+  </div>
+
+  <section class="card">
+    <div class="cardhead">
+      <span id="chartTitle">Live &middot; last 2 hours</span>
+      <button id="refreshBtn" class="mini">&#8635; Refresh</button>
+    </div>
+    <div id="loading" class="loading" style="display:none">Loading&hellip;</div>
+    <div id="chartWrap" class="chartwrap">
+      <canvas id="chart"></canvas>
+      <div id="tooltip" class="tooltip" style="display:none"></div>
+    </div>
+    <div class="tip" id="chartTip">Tap the line once for A, again for B. Drag to preview values.</div>
+  </section>
+
+  <section class="card stats">
+    <div class="stat"><span class="statlabel">High</span><span class="statval" id="stHigh">&mdash;</span></div>
+    <div class="stat"><span class="statlabel">Low</span><span class="statval" id="stLow">&mdash;</span></div>
+    <div class="stat"><span class="statlabel">Change</span><span class="statval" id="stChange">&mdash;</span></div>
+    <div class="stat"><span class="statlabel">Volume</span><span class="statval" id="stVol">&mdash;</span></div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead">
+      <span>Point inspector</span>
+      <button id="clearBtn" class="mini">Clear</button>
+    </div>
+    <div id="selectPanel" class="panel" style="display:none">
+      <div id="selRowA" class="cmppt"></div>
+      <div id="selRowB" class="cmppt"></div>
+      <div id="selResult" class="cmpres" style="display:none"></div>
+    </div>
+    <div id="panelIdle" class="tip">Tap the chart once for point A, again for point B.</div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead"><span>Look up a price</span></div>
+    <div class="lookup">
+      <input type="datetime-local" id="dtInput" aria-label="Date and time">
+      <button id="dtBtn" class="btn">Look up</button>
+    </div>
+    <div id="dtResult" class="result" style="display:none"></div>
+    <div class="tip">Prices from 18 May 2015 onward (BTC-USD history).</div>
+  </section>
+
+  <section class="card" id="taxCard">
+    <div class="cardhead"><span>Tax &middot; yearly profit &amp; loss</span></div>
+    <div class="tip">Enter your buys and sells, including partial BTC amounts.
+      Cost basis is figured with <b>FIFO</b> (first bitcoin bought is the first one sold),
+      the method the IRS accepts by default. Entries are stored only in this browser.</div>
+    <div class="taxgrid">
+      <label>Type
+        <select id="txSide"><option value="buy">Buy</option><option value="sell">Sell</option></select>
+      </label>
+      <label>Date <input type="date" id="txDate"></label>
+      <label>BTC amount <input type="number" step="any" min="0" id="txBTC" placeholder="e.g. 0.25"></label>
+      <label>Price per BTC (USD)
+        <span class="pricecell"><input type="number" step="any" min="0" id="txPrice" placeholder="e.g. 42000">
+        <button id="txPriceAuto" class="mini" title="Look up the market price for this date">auto</button></span>
+      </label>
+      <label>Fee paid (USD, optional) <input type="number" step="any" min="0" id="txFee" placeholder="0"></label>
+    </div>
+    <div class="taxrow">
+      <button id="txAdd" class="btn">Add transaction</button>
+      <span id="txMsg" class="txmsg"></span>
+    </div>
+
+    <div class="importbox" id="importBox">
+      <div class="cardhead" style="margin-bottom:6px"><span>Import transactions</span>
+        <span><button id="txTemplate" class="mini" type="button">Download CSV template</button></span>
+      </div>
+      <div class="tip" style="margin-top:0">Import a spreadsheet (<b>.csv</b>, <b>.xlsx</b>, <b>.xls</b>), a <b>PDF</b> statement, or a <b>.json</b> backup file from this app with your Bitcoin buys &amp; sells. Nothing is uploaded &mdash; the file is read only in this browser and fed into the same FIFO profit/loss calculation above.</div>
+      <div class="importrow" style="margin-top:10px">
+        <button id="txImportBtn" class="btn" type="button">Import file</button>
+        <input type="file" id="txImportFile" accept=".csv,.tsv,.txt,.xlsx,.xls,.pdf,.json,application/pdf,application/json,text/csv" style="display:none">
+        <span id="txImportStatus" class="txmsg">or drag &amp; drop a file here</span>
+      </div>
+      <div class="tip">Expected columns (names can vary): <b>Date</b>, <b>Type</b> (Buy/Sell), <b>BTC amount</b>, <b>Price per BTC</b>, <b>Fee</b>. If price is missing but a <b>Total</b> column exists, price is worked out as Total &divide; BTC. Rows that can&rsquo;t be read are listed before you confirm &mdash; nothing is added until you approve it.</div>
+      <div id="txImportPreview" style="display:none"></div>
+    </div>
+
+    <div class="cardhead" style="margin-top:14px"><span>Transactions</span>
+      <span><button id="txExportJson" class="mini">Backup (.json)</button>
+      <button id="txClear" class="mini">Clear all</button></span>
+    </div>
+    <div id="txList" class="txlist"></div>
+
+    <div class="cardhead" style="margin-top:16px"><span>Report</span>
+      <span><label class="yrlabel">Tax year <select id="taxYear"></select></label>
+      <button id="taxCalc" class="btn">Calculate</button></span>
+    </div>
+    <div id="taxResult"></div>
+    <div class="taxrow" id="taxExportRow" style="display:none">
+      <button id="taxPdf" class="btn">&#128238; Export PDF</button>
+      <span class="tip" style="margin:0">In the print dialog choose &ldquo;Save as PDF&rdquo;.</span>
+    </div>
+    <div class="disclaimer">This is a calculation aid only, not tax advice. Gain treatment follows
+      current IRS virtual-currency guidance (property, capital gains); have a tax preparer review
+      your final numbers.</div>
+  </section>
+
+  <div id="printReport"></div>
+
+  <footer>
+    <span id="srcNote">Data: Coinbase public API</span>
+    <span>Runs entirely in your browser &middot; no account needed</span>
+    <span>Copyright © 2026 Carl E. Sorel and C. Osegueda</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------------- config ---------------- */
+var COINBASE = 'https://api.exchange.coinbase.com';
+var COINGECKO = 'https://api.coingecko.com/api/v3';
+var MAX_CANDLES = 300;
+
+var VIEWS = {
+  live:  { gran: 60,    spanSec: 2*3600,       ckgDays: 1,   axis: 'time',
+           title: 'Live \u00B7 last 2 hours, auto-refreshing' },
+  hour1: { gran: 60,    spanSec: 3600,         ckgDays: 1,   axis: 'time',
+           title: '1 Hour \u00B7 last hour' },
+  day:   { gran: 300,   spanSec: 24*3600,      ckgDays: 1,   axis: 'time',
+           title: 'Day \u00B7 last 24 hours' },
+  priorday: { gran: 300, spanSec: 24*3600,     ckgDays: 1,   axis: 'time',
+           title: 'Prior Day \u00B7 yesterday (local time)' },
+  week:  { gran: 3600,  spanSec: 7*24*3600,    ckgDays: 7,   axis: 'date',
+           title: 'Week \u00B7 last 7 days' },
+  month: { gran: 21600, spanSec: 30*24*3600,   ckgDays: 30,  axis: 'date',
+           title: 'Month \u00B7 last 30 days' },
+  hilomonth: { gran: 86400, spanSec: 31*24*3600, ckgDays: 30, axis: 'date',
+           title: 'Daily High / Low \u00B7 by month' },
+  year:  { gran: 86400, spanSec: 365*24*3600,  ckgDays: 365, axis: 'month',
+           title: 'Year \u00B7 last 12 months' }
+};
+
+/* ---------------- dom helpers ---------------- */
+function $(id){ return document.getElementById(id); }
+
+/* ---------------- formatting ---------------- */
+var usdFmt = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' });
+var num2 = new Intl.NumberFormat('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+var num0 = new Intl.NumberFormat('en-US', { maximumFractionDigits:0 });
+
+function fmtPrice(v){ return usdFmt.format(v); }
+function fmtBTC(v){ return num2.format(v) + ' BTC'; }
+function fmtPct(v){ return (v>=0?'+':'') + v.toFixed(2) + '%'; }
+function d(ts){ return new Date(ts*1000); }
+function fmtTime(ts){ return d(ts).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
+function fmtDate(ts){ return d(ts).toLocaleDateString([], {month:'short', day:'numeric'}); }
+function fmtDateTime(ts){ return d(ts).toLocaleString([], {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'}); }
+function fmtDur(sec){
+  if (sec < 3600) return Math.max(1, Math.round(sec/60)) + ' min';
+  if (sec < 86400) return Math.round(sec/3600) + ' h';
+  var days = Math.round(sec/86400);
+  return days + (days===1 ? ' day' : ' days');
+}
+function hiloMonthDefault(){
+  var n = new Date();
+  return n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0');
+}
+function hiloRange(val){
+  var y, m;
+  if (val && /^\d{4}-\d{2}$/.test(val)){ y = +val.slice(0,4); m = +val.slice(5,7); }
+  else { var n = new Date(); y = n.getFullYear(); m = n.getMonth()+1; }
+  var start = Math.floor(Date.UTC(y, m-1, 1)/1000);
+  var end = Math.floor(Date.UTC(y, m, 1)/1000);
+  var nowSec = Math.floor(Date.now()/1000);
+  var isFuture = start > nowSec;
+  if (end > nowSec) end = nowSec;
+  var label = new Date(Date.UTC(y, m-1, 1)).toLocaleDateString([], {month:'long', year:'numeric', timeZone:'UTC'});
+  return { start:start, end:end, label:label, year:y, month:m, isFuture:isFuture };
+}
+function shiftMonth(val, delta){
+  var y = +val.slice(0,4), m = +val.slice(5,7) + delta;
+  while (m < 1){ m += 12; y--; }
+  while (m > 12){ m -= 12; y++; }
+  return y + '-' + String(m).padStart(2,'0');
+}
+
+/* ---------------- state ---------------- */
+var viewKey = 'live';
+var data = [];            // [{time,open,high,low,close,volume}], ascending by time
+var sel = [];             // picked point indexes: [A] or [A,B]; a third tap starts over
+var hover = -1;           // live drag/preview index (not picked)
+var dragging = false;
+var liveTimer = null;
+var pad = { l: 58, r: 14, t: 16, b: 36 };
+
+/* ---------------- data: Coinbase (primary) ---------------- */
+function fetchCandles(gran, startSec, endSec){
+  var out = [];
+  var chunkSec = gran * MAX_CANDLES;
+  var chain = Promise.resolve();
+  for (var s = startSec; s < endSec; s += chunkSec){
+    (function(s0){
+      chain = chain.then(function(){
+        var e0 = Math.min(s0 + chunkSec, endSec);
+        var url = COINBASE + '/products/BTC-USD/candles' +
+          '?granularity=' + gran +
+          '&start=' + encodeURIComponent(new Date(s0*1000).toISOString()) +
+          '&end=' + encodeURIComponent(new Date(e0*1000).toISOString());
+        return fetch(url).then(function(res){
+          if (!res.ok) throw new Error('Coinbase HTTP ' + res.status);
+          return res.json();
+        }).then(function(rows){
+          if (!Array.isArray(rows)) throw new Error('bad payload');
+          rows.forEach(function(r){
+            out.push({ time:r[0], low:r[1], high:r[2], open:r[3], close:r[4], volume:r[5] });
+          });
+        });
+      });
+    })(s);
+  }
+  return chain.then(function(){
+    out.sort(function(a,b){ return a.time - b.time; });
+    var seen = {}, uniq = [];
+    out.forEach(function(c){ if (!seen[c.time]){ seen[c.time] = 1; uniq.push(c); } });
+    return uniq;
+  });
+}
+
+/* ---------------- data: CoinGecko (fallback) ---------------- */
+function fetchCoinGecko(days){
+  var url = COINGECKO + '/coins/bitcoin/market_chart?vs_currency=usd&days=' + days;
+  return fetch(url).then(function(res){
+    if (!res.ok) throw new Error('CoinGecko HTTP ' + res.status);
+    return res.json();
+  }).then(function(j){
+    var vols = {};
+    (j.total_volumes || []).forEach(function(v){ vols[Math.floor(v[0]/1000)] = v[1]; });
+    var pts = (j.prices || []).map(function(p){
+      var t = Math.floor(p[0]/1000), px = p[1] || 0, volUsd = vols[t] || 0;
+      return { time:t, open:px, high:px, low:px, close:px, volume: px>0 ? volUsd/px : 0 };
+    });
+    pts.sort(function(a,b){ return a.time - b.time; });
+    return pts;
+  });
+}
+
+/* ---------------- data: date/time lookup ---------------- */
+function fetchLookupPoint(when){
+  var mid = Math.floor(when.getTime()/1000);
+  return fetchCandles(3600, mid - 36*3600, mid + 3600).then(function(cs){
+    var best = null;
+    cs.forEach(function(c){ if (c.time <= mid && (!best || c.time > best.time)) best = c; });
+    if (!best && cs.length) best = cs[0];
+    if (!best) throw new Error('empty');
+    return { time:best.time, price:best.close, volume:best.volume, source:'Coinbase' };
+  }).catch(function(){
+    // daily fallback via CoinGecko
+    var day = String(when.getDate()).padStart(2,'0');
+    var mo = String(when.getMonth()+1).padStart(2,'0');
+    var yr = when.getFullYear();
+    var url = COINGECKO + '/coins/bitcoin/history?date=' + day + '-' + mo + '-' + yr;
+    return fetch(url).then(function(res){
+      if (!res.ok) throw new Error('lookup failed');
+      return res.json();
+    }).then(function(j){
+      var price = j.market_data && j.market_data.current_price && j.market_data.current_price.usd;
+      if (price == null) throw new Error('lookup failed');
+      return { time: Math.floor(new Date(yr, when.getMonth(), when.getDate(), 12, 0, 0).getTime()/1000),
+               price: price, volume: null, source:'CoinGecko (day only)' };
+    });
+  });
+}
+
+/* ---------------- header live price ---------------- */
+function setHeaderPrice(px, chg){
+  $('priceBig').textContent = fmtPrice(px);
+  var el = $('priceChange');
+  if (chg == null){ el.textContent = ''; el.className = 'chg'; }
+  else {
+    el.textContent = (chg>=0 ? '\u25B2 ' : '\u25BC ') + fmtPct(chg) + ' (24h)';
+    el.className = 'chg ' + (chg>=0 ? 'up' : 'down');
+  }
+  $('updatedAt').textContent = 'Updated ' + new Date().toLocaleTimeString();
+}
+function refreshTicker(){
+  fetch(COINBASE + '/products/BTC-USD/ticker').then(function(res){
+    if (!res.ok) throw new Error('t');
+    return res.json();
+  }).then(function(t){
+    var px = parseFloat(t.price);
+    fetch(COINBASE + '/products/BTC-USD/stats').then(function(sr){
+      if (!sr.ok) throw new Error('s');
+      return sr.json();
+    }).then(function(s){
+      setHeaderPrice(px, ((px - parseFloat(s.open)) / parseFloat(s.open)) * 100);
+    }).catch(function(){ setHeaderPrice(px, null); });
+  }).catch(function(){
+    fetch(COINGECKO + '/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true')
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.bitcoin) setHeaderPrice(j.bitcoin.usd, j.bitcoin.usd_24h_change);
+      })
+      .catch(function(){});
+  });
+}
+
+/* ---------------- chart drawing ---------------- */
+var canvas = $('chart'), ctx = canvas.getContext('2d'), tip = $('tooltip');
+
+function niceStep(span, n){
+  var raw = span/n;
+  var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  var norm = raw/mag;
+  return (norm>=5 ? 5 : norm>=2 ? 2 : 1) * mag;
+}
+function axisLabel(ts){
+  var a = VIEWS[viewKey].axis;
+  if (a === 'time') return fmtTime(ts);
+  if (a === 'date') return fmtDate(ts);
+  return d(ts).toLocaleDateString([], {month:'short'});
+}
+function drawMarker(x, y, color){
+  var H = canvas.clientHeight;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.setLineDash([4,4]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, H - pad.b); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI*2); ctx.fillStyle = color; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI*2); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+}
+function draw(){
+  var W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return;
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  if (data.length < 2){
+    ctx.fillStyle = '#8b95a7'; ctx.font = '14px system-ui';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('No data to draw yet \u2014 tap Refresh.', W/2, H/2);
+    return;
+  }
+  var p = pad, cw = W - p.l - p.r, ch = H - p.t - p.b;
+  var lo = Infinity, hi = -Infinity;
+  data.forEach(function(c){ if (c.low < lo) lo = c.low; if (c.high > hi) hi = c.high; });
+  var span = (hi - lo) || 1;
+  lo -= span*0.08; hi += span*0.08;
+  function xOf(i){ return p.l + cw*i/(data.length-1); }
+  function yOf(v){ return p.t + ch*(1 - (v-lo)/(hi-lo)); }
+
+  // horizontal grid + y labels
+  var step = niceStep(hi-lo, 4);
+  ctx.font = '11px system-ui'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (var v = Math.ceil(lo/step)*step; v < hi; v += step){
+    var yy = yOf(v);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath(); ctx.moveTo(p.l, yy); ctx.lineTo(W-p.r, yy); ctx.stroke();
+    ctx.fillStyle = '#8b95a7';
+    ctx.fillText('$' + num0.format(Math.round(v)), p.l-8, yy);
+  }
+  // vertical grid + x labels
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  [0, 0.25, 0.5, 0.75, 1].forEach(function(f){
+    var i = Math.round(f*(data.length-1));
+    var xx = xOf(i);
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.beginPath(); ctx.moveTo(xx, p.t); ctx.lineTo(xx, p.t+ch); ctx.stroke();
+    ctx.fillStyle = '#8b95a7';
+    ctx.fillText(axisLabel(data[i].time), xx, p.t+ch+8);
+  });
+
+  var isHilo = (viewKey === 'hilomonth');
+  if (isHilo){
+    // shaded band between low and high
+    ctx.beginPath();
+    data.forEach(function(c, i){ var xx=xOf(i), yy=yOf(c.high); if(i===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy); });
+    for (var ri=data.length-1; ri>=0; ri--){ ctx.lineTo(xOf(ri), yOf(data[ri].low)); }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56,189,248,0.10)'; ctx.fill();
+    // low line
+    ctx.beginPath();
+    data.forEach(function(c, i){ var xx=xOf(i), yy=yOf(c.low); if(i===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy); });
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    // high line
+    ctx.beginPath();
+    data.forEach(function(c, i){ var xx=xOf(i), yy=yOf(c.high); if(i===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy); });
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    // dots on each day
+    data.forEach(function(c, i){
+      ctx.beginPath(); ctx.arc(xOf(i), yOf(c.high), 2.5, 0, Math.PI*2); ctx.fillStyle='#4ade80'; ctx.fill();
+      ctx.beginPath(); ctx.arc(xOf(i), yOf(c.low), 2.5, 0, Math.PI*2); ctx.fillStyle='#38bdf8'; ctx.fill();
+    });
+  } else {
+  // area fill under the line
+  var grad = ctx.createLinearGradient(0, p.t, 0, p.t+ch);
+  grad.addColorStop(0, 'rgba(247,147,26,0.28)');
+  grad.addColorStop(1, 'rgba(247,147,26,0)');
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), yOf(data[0].close));
+  data.forEach(function(c, i){ ctx.lineTo(xOf(i), yOf(c.close)); });
+  ctx.lineTo(xOf(data.length-1), p.t+ch);
+  ctx.lineTo(xOf(0), p.t+ch);
+  ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+
+  // price line
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), yOf(data[0].close));
+  data.forEach(function(c, i){ ctx.lineTo(xOf(i), yOf(c.close)); });
+  ctx.strokeStyle = '#f7931a'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+
+  // selection markers: A is cyan, B is pink, the span between them is shaded
+  if (sel.length === 2){
+    var x1b = xOf(Math.min(sel[0], sel[1])), x2b = xOf(Math.max(sel[0], sel[1]));
+    ctx.fillStyle = 'rgba(34,211,238,0.10)';
+    ctx.fillRect(x1b, p.t, Math.max(x2b-x1b, 2), ch);
+  }
+  if (isHilo){
+    if (sel.length >= 1 && data[sel[0]]){
+      drawMarker(xOf(sel[0]), yOf(data[sel[0]].high), '#22d3ee');
+      drawMarker(xOf(sel[0]), yOf(data[sel[0]].low), '#22d3ee');
+    }
+    if (sel.length >= 2 && data[sel[1]]){
+      drawMarker(xOf(sel[1]), yOf(data[sel[1]].high), '#f472b6');
+      drawMarker(xOf(sel[1]), yOf(data[sel[1]].low), '#f472b6');
+    }
+    if (hover >= 0 && data[hover] && sel.indexOf(hover) < 0){
+      drawMarker(xOf(hover), yOf(data[hover].high), '#ffffff');
+      drawMarker(xOf(hover), yOf(data[hover].low), '#ffffff');
+    }
+  } else {
+  if (sel.length >= 1 && data[sel[0]]) drawMarker(xOf(sel[0]), yOf(data[sel[0]].close), '#22d3ee');
+  if (sel.length >= 2 && data[sel[1]]) drawMarker(xOf(sel[1]), yOf(data[sel[1]].close), '#f472b6');
+  // white marker while dragging to preview a point (not a selection)
+  if (hover >= 0 && data[hover] && sel.indexOf(hover) < 0){
+    drawMarker(xOf(hover), yOf(data[hover].close), '#ffffff');
+  }
+
+  // current-price dot on the last point
+  var lx = xOf(data.length-1), ly = yOf(data[data.length-1].close);
+  ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI*2);
+  ctx.fillStyle = '#f7931a'; ctx.fill();
+  }
+}
+
+/* ---------------- tooltip ---------------- */
+function showTip(i){
+  if (i < 0 || !data[i]){ hideTip(); return; }
+  var c = data[i];
+  if (viewKey === 'hilomonth'){
+    var rng = c.high - c.low;
+    var rngPct = c.low > 0 ? (rng/c.low*100) : 0;
+    tip.innerHTML = '<b>' + d(c.time).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric', year:'numeric'}) + '</b>' +
+      '<span style="color:#4ade80">High: ' + fmtPrice(c.high) + '</span>' +
+      '<span style="color:#38bdf8">Low: ' + fmtPrice(c.low) + '</span>' +
+      '<span>Range: ' + fmtPrice(rng) + ' (' + rngPct.toFixed(2) + '%) \u00B7 Close ' + fmtPrice(c.close) + '</span>';
+  } else {
+    tip.innerHTML = '<b>' + fmtPrice(c.close) + '</b><span>' + fmtDateTime(c.time) +
+      '</span><span>' + fmtBTC(c.volume) + ' traded</span>';
+  }
+  tip.style.display = 'block';
+  var W = canvas.clientWidth;
+  var tw = tip.offsetWidth;
+  var x = pad.l + (W - pad.l - pad.r) * i/(data.length-1);
+  var tx = x + 14;
+  if (tx + tw > W - 8) tx = x - tw - 14;
+  tip.style.left = Math.max(4, tx) + 'px';
+  tip.style.top = '12px';
+}
+function hideTip(){ tip.style.display = 'none'; }
+
+/* ---------------- chart interaction ---------------- */
+function idxFromEvent(e){
+  var r = canvas.getBoundingClientRect();
+  var cw = r.width - pad.l - pad.r;
+  var x = e.clientX - r.left - pad.l;
+  var i = Math.round(x/cw * (data.length-1));
+  return Math.max(0, Math.min(data.length-1, i));
+}
+function choosePoint(i){
+  if (sel.length >= 2) sel = [i];           // third tap starts over with a new A
+  else if (sel.indexOf(i) < 0) sel.push(i); // ignore re-tapping the same point
+}
+function onPress(e){
+  if (!data.length) return;
+  var i = idxFromEvent(e);
+  hover = i;
+  choosePoint(i);
+  draw(); showTip(i); renderPanels();
+}
+function onDrag(e){
+  if (!data.length) return;
+  hover = idxFromEvent(e);
+  draw(); showTip(hover);                    // preview only: does not change the selection
+}
+canvas.addEventListener('pointerdown', function(e){
+  dragging = true;
+  try { canvas.setPointerCapture(e.pointerId); } catch(err){}
+  onPress(e);
+});
+canvas.addEventListener('pointermove', function(e){
+  if (!dragging) return;
+  onDrag(e);
+});
+canvas.addEventListener('pointerup', function(){ dragging = false; hover = -1; draw(); });
+canvas.addEventListener('pointercancel', function(){ dragging = false; hover = -1; draw(); });
+window.addEventListener('resize', draw);
+
+/* ---------------- stats & panels ---------------- */
+function renderStats(){
+  if (!data.length) return;
+  var hi = -Infinity, lo = Infinity, vol = 0;
+  data.forEach(function(c){
+    if (c.high > hi) hi = c.high;
+    if (c.low < lo) lo = c.low;
+    vol += c.volume;
+  });
+  var chg = (data[data.length-1].close - data[0].close) / data[0].close * 100;
+  $('stHigh').textContent = fmtPrice(hi);
+  $('stLow').textContent = fmtPrice(lo);
+  var ce = $('stChange');
+  ce.textContent = fmtPct(chg);
+  ce.className = 'statval ' + (chg >= 0 ? 'up' : 'down');
+  $('stVol').textContent = fmtBTC(vol);
+}
+function selRowHTML(name, color, c){
+  if (!c) return '<span class="dot" style="background:' + color + '"></span><b>' + name +
+    '.</b> Tap the line to choose';
+  if (viewKey === 'hilomonth'){
+    return '<span class="dot" style="background:' + color + '"></span><b>' + name + '.</b> ' +
+      fmtDate(c.time) + ' \u00B7 <span style="color:#4ade80">High ' + fmtPrice(c.high) + '</span>' +
+      ' \u00B7 <span style="color:#38bdf8">Low ' + fmtPrice(c.low) + '</span>' +
+      ' \u00B7 Close ' + fmtPrice(c.close);
+  }
+  return '<span class="dot" style="background:' + color + '"></span><b>' + name + '.</b> ' +
+    fmtPrice(c.close) + ' \u00B7 ' + fmtDateTime(c.time) +
+    ' \u00B7 ' + fmtBTC(c.volume) + ' traded';
+}
+function renderPanels(){
+  var panel = $('selectPanel'), idle = $('panelIdle');
+  var A = sel.length >= 1 ? data[sel[0]] : null;
+  var B = sel.length >= 2 ? data[sel[1]] : null;
+  panel.style.display = sel.length ? 'block' : 'none';
+  idle.style.display = sel.length ? 'none' : 'block';
+  $('selRowA').innerHTML = selRowHTML('A', '#22d3ee', A);
+  $('selRowB').innerHTML = selRowHTML('B', '#f472b6', B);
+  var res = $('selResult');
+  if (A && B && viewKey === 'hilomonth'){
+    var hiPct = A.high > 0 ? (B.high - A.high)/A.high*100 : 0;
+    var loPct = A.low > 0 ? (B.low - A.low)/A.low*100 : 0;
+    res.style.display = 'block';
+    res.innerHTML =
+      '<div class="pct ' + (hiPct>=0?'up':'down') + '">' + (hiPct>=0?'\u25B2 ':'\u25BC ') + fmtPct(hiPct) + ' <span style="font-size:16px">highs</span></div>' +
+      '<div class="rowline"><span>High A \u2192 B: ' + fmtPrice(B.high - A.high) + ' (' + fmtPrice(A.high) + ' \u2192 ' + fmtPrice(B.high) + ')</span>' +
+      '<span>Low A \u2192 B: ' + fmtPrice(B.low - A.low) + ' (' + fmtPct(loPct) + ')</span></div>' +
+      '<div class="rowline"><span>over ' + fmtDur(Math.abs(B.time - A.time)) + '</span><span>Close: ' + fmtPct(A.close>0?(B.close-A.close)/A.close*100:0) + '</span></div>';
+  } else if (A && B && A.close > 0){
+    var pct = (B.close - A.close) / A.close * 100;
+    var usdD = B.close - A.close;
+    var cls = pct >= 0 ? 'up' : 'down';
+    var arrow = pct >= 0 ? '\u25B2' : '\u25BC';
+    var word = pct >= 0 ? 'Gain' : 'Loss';
+    res.style.display = 'block';
+    res.innerHTML =
+      '<div class="pct ' + cls + '">' + arrow + ' ' + fmtPct(pct) + '</div>' +
+      '<div class="rowline"><span>' + word + ' A \u2192 B: ' + fmtPrice(usdD) +
+      '</span><span>over ' + fmtDur(Math.abs(B.time - A.time)) + '</span></div>';
+  } else {
+    res.style.display = 'none';
+    res.innerHTML = '';
+  }
+}
+
+/* ---------------- view loading ---------------- */
+function setLoading(on, msg){
+  var el = $('loading');
+  el.style.display = on ? 'block' : 'none';
+  if (msg) el.textContent = msg;
+}
+function showErr(msg){
+  var el = $('errbar');
+  if (msg){ el.textContent = msg; el.style.display = 'block'; }
+  else el.style.display = 'none';
+}
+function loadView(key){
+  viewKey = key;
+  if (liveTimer){ clearInterval(liveTimer); liveTimer = null; }
+  sel = []; hover = -1;
+  hideTip();
+  var btns = document.querySelectorAll('#views button');
+  for (var k = 0; k < btns.length; k++){
+    btns[k].classList.toggle('active', btns[k].getAttribute('data-view') === key);
+  }
+  var hiloBar = $('hiloBar');
+  if (hiloBar) hiloBar.classList.toggle('show', key === 'hilomonth');
+  var tipEl = $('chartTip');
+  if (tipEl) tipEl.textContent = key === 'hilomonth'
+    ? 'Green = daily high, blue = daily low. Tap a day for A, another for B to compare highs/lows. Drag to preview.'
+    : 'Tap the line once for A, again for B. Drag to preview values.';
+  var panelIdle = $('panelIdle');
+  if (panelIdle) panelIdle.textContent = key === 'hilomonth'
+    ? 'Tap a day once for point A, again for point B — compares daily highs and lows.'
+    : 'Tap the chart once for point A, again for point B.';
+  var v = VIEWS[key];
+  var title = v.title;
+  var end = Math.floor(Date.now()/1000);
+  var startSec = end - v.spanSec;
+  if (key === 'priorday'){
+    // yesterday's full calendar day (midnight to midnight, local time),
+    // not the rolling 24 hours the Day view shows
+    var midnight = new Date(); midnight.setHours(0,0,0,0);
+    end = Math.floor(midnight.getTime()/1000);
+    startSec = end - v.spanSec;
+    title = 'Prior Day \u00B7 ' +
+      new Date(startSec*1000).toLocaleDateString([],
+        {weekday:'short', month:'short', day:'numeric'}) + ' (local time)';
+  }
+  if (key === 'hilomonth'){
+    var inp = $('hiloMonth');
+    if (inp && !inp.value) inp.value = hiloMonthDefault();
+    if (inp){
+      inp.max = hiloMonthDefault();
+    }
+    var r = hiloRange(inp ? inp.value : null);
+    if (r.isFuture){
+      title = 'Daily High / Low \u00B7 ' + r.label + ' (no data yet)';
+      startSec = r.start; end = r.start;
+    } else {
+      startSec = r.start; end = r.end;
+      title = 'Daily High / Low \u00B7 ' + r.label;
+    }
+  }
+  $('chartTitle').textContent = title;
+  setLoading(true, 'Loading price data\u2026');
+  var fetchPromise;
+  if (key === 'hilomonth'){
+    if (r && r.isFuture){
+      fetchPromise = Promise.resolve([]);
+    } else {
+      fetchPromise = fetchCandles(v.gran, startSec, end).then(function(cs){
+        $('srcNote').textContent = 'Data: Coinbase public API \u00B7 daily candles (UTC day)';
+        return cs;
+      });
+    }
+  } else {
+    fetchPromise = fetchCandles(v.gran, startSec, end).then(function(cs){
+      $('srcNote').textContent = 'Data: Coinbase public API';
+      return cs;
+    }).catch(function(){
+      $('srcNote').textContent = 'Data: CoinGecko public API (fallback)';
+      return fetchCoinGecko(v.ckgDays);
+    });
+  }
+  fetchPromise.then(function(cs){
+    data = cs;
+    setLoading(false);
+    if (!data.length){
+      if (key === 'hilomonth' && r && r.isFuture){
+        showErr('That month is in the future — pick this month or an earlier one.');
+      } else if (key === 'hilomonth'){
+        showErr('No daily data was returned for ' + (r ? r.label : 'that month') + '. Try another month or tap Refresh.');
+      } else {
+        showErr('No data was returned for this range. Tap Refresh to try again.');
+      }
+    } else {
+      showErr(null);
+    }
+    renderStats(); renderPanels(); draw();
+    refreshTicker();
+    if (key === 'live') liveTimer = setInterval(reloadLive, 45000);
+  }).catch(function(){
+    setLoading(false);
+    if (key === 'hilomonth'){
+      showErr('Could not load daily high/low data for that month. Check your connection, then tap Refresh.');
+    } else {
+      showErr('Could not load chart data. Check your connection, then tap Refresh.');
+    }
+  });
+}
+function reloadLive(){
+  if (viewKey !== 'live') return;
+  var v = VIEWS.live, end = Math.floor(Date.now()/1000);
+  fetchCandles(v.gran, end - v.spanSec, end).then(function(cs){
+    data = cs;
+    // keep the pick valid against the fresh candle array
+    var nd = Math.max(1, data.length);
+    sel = sel.map(function(i){ return Math.max(0, Math.min(i, nd-1)); })
+             .filter(function(i, k, a){ return a.indexOf(i) === k; });
+    renderStats(); draw(); renderPanels();
+    refreshTicker();
+  }).catch(function(){ /* keep old data on transient failure */ });
+}
+
+/* ---------------- date/time lookup ---------------- */
+function initLookup(){
+  var inp = $('dtInput');
+  var now = new Date();
+  function tz(n){ return String(n).padStart(2,'0'); }
+  inp.max = now.getFullYear() + '-' + tz(now.getMonth()+1) + '-' + tz(now.getDate()) +
+            'T' + tz(now.getHours()) + ':' + tz(now.getMinutes());
+  inp.min = '2015-05-18T00:00';
+  $('dtBtn').addEventListener('click', doLookup);
+}
+function doLookup(){
+  var val = $('dtInput').value, out = $('dtResult');
+  out.style.display = 'block';
+  if (!val){ out.innerHTML = '<span>Pick a date and time first.</span>'; return; }
+  var when = new Date(val);
+  if (isNaN(when.getTime())){ out.innerHTML = '<span>That date could not be read.</span>'; return; }
+  if (when.getTime() > Date.now()){ out.innerHTML = '<span>That moment is in the future \u2014 pick a past date.</span>'; return; }
+  if (when.getTime() < Date.parse('2015-05-18T00:00:00Z')){ out.innerHTML = '<span>No price history before 18 May 2015.</span>'; return; }
+  out.innerHTML = '<span>Looking up\u2026</span>';
+  fetchLookupPoint(when).then(function(r){
+    var html = '<b>' + fmtPrice(r.price) + '</b><span>' + fmtDateTime(r.time) + '</span>';
+    if (r.volume != null) html += '<span>' + fmtBTC(r.volume) + ' traded that hour</span>';
+    html += '<span>via ' + r.source + '</span>';
+    out.innerHTML = html;
+  }).catch(function(){
+    out.innerHTML = '<span>Could not find a price for that moment. Try another date.</span>';
+  });
+}
+
+/* ---------------- tax: FIFO profit & loss ---------------- */
+//TAXMATH_START
+/* Pure FIFO crypto tax math. No DOM access: testable in Node. */
+var TAX_ONE_YEAR = 365.25 * 24 * 3600;   /* long-term only if held MORE than a year */
+function fmt8(v){
+  var s = v.toFixed(8).replace(/\.?0+$/, '');
+  return s === '' ? '0' : s;
+}
+/* txns: [{side:'buy'|'sell', date:'YYYY-MM-DD', ts:unixSec, btc, price, fee}] */
+function computeTaxReport(txns, year){
+  var y0 = year + '-01-01', y1 = (year+1) + '-01-01';
+  var inScope = [], future = 0, i;
+  for (i = 0; i < txns.length; i++){
+    if (txns[i].date < y1) inScope.push(txns[i]); else future++;
+  }
+  inScope.sort(function(a,b){ return a.ts - b.ts; });
+  var lots = [], sales = [];
+  var stNet = 0, ltNet = 0, proceedsTot = 0, basisTot = 0;
+  for (var k = 0; k < inScope.length; k++){
+    var t = inScope[k];
+    if (t.side === 'buy'){
+      lots.push({ ts:t.ts, btc:t.btc, price:t.price, feePer: t.fee>0 ? t.fee/t.btc : 0 });
+    } else {
+      var avail = 0;
+      for (var a = 0; a < lots.length; a++) avail += lots[a].btc;
+      if (avail + 1e-9 < t.btc){
+        return { error: 'On ' + t.date + ' you sold ' + fmt8(t.btc) +
+                 ' BTC but only ' + fmt8(avail) + ' BTC had been bought before that date. ' +
+                 'Fix the transaction (or add the missing purchase) and recalculate.' };
+      }
+      var need = t.btc, basis = 0, stG = 0, ltG = 0;
+      var feePerSold = (t.fee || 0) / t.btc;   /* spread the sell fee evenly: keeps net = proceeds - basis */
+      while (need > 1e-12 && lots.length){
+        var lot = lots[0];
+        var use = Math.min(lot.btc, need);
+        var lb = use * (lot.price + lot.feePer);
+        basis += lb;
+        var g = use * (t.price - feePerSold) - lb;
+        if ((t.ts - lot.ts) > TAX_ONE_YEAR) ltG += g; else stG += g;
+        lot.btc -= use; need -= use;
+        if (lot.btc <= 1e-12) lots.shift();
+      }
+      var proceeds = t.btc * t.price - (t.fee || 0);
+      if (t.date >= y0){
+        sales.push({ date:t.date, btc:t.btc, proceeds:proceeds, basis:basis,
+                     net: stG + ltG, stGain: stG, ltGain: ltG,
+                     term: (ltG !== 0 && stG === 0) ? 'long-term'
+                           : ((stG !== 0 && ltG === 0) ? 'short-term' : 'split') });
+        stNet += stG; ltNet += ltG; proceedsTot += proceeds; basisTot += basis;
+      }
+    }
+  }
+  var heldBtc = 0, heldBasis = 0;
+  for (var h = 0; h < lots.length; h++){
+    heldBtc += lots[h].btc; heldBasis += lots[h].btc * (lots[h].price + lots[h].feePer);
+  }
+  return {
+    year: year, sales: sales, proceeds: proceedsTot, basis: basisTot,
+    net: stNet + ltNet, stNet: stNet, ltNet: ltNet,
+    holdings: { btc: heldBtc, basis: heldBasis },
+    txCount: inScope.length, futureIgnored: future
+  };
+}
+//TAXMATH_END
+
+/* ---------------- tax: ledger UI ---------------- */
+var taxTxns = [];
+var lastReport = null;
+/* ---------------- tax: persistent storage (IndexedDB primary, localStorage mirror) ---------------- */
+var TAX_LS_KEY = 'btc_tax_tx_v1';
+var __idbDb = null, __idbReady = null;
+function __idb(){
+  if (!__idbReady){
+    __idbReady = new Promise(function(resolve, reject){
+      if (!('indexedDB' in window)) return reject(new Error('indexedDB unavailable'));
+      var req;
+      try { req = indexedDB.open('btcChartDB', 1); }
+      catch(e){ return reject(e); }
+      req.onupgradeneeded = function(){ try { req.result.createObjectStore('kv'); } catch(e){} };
+      req.onsuccess = function(){ __idbDb = req.result; resolve(__idbDb); };
+      req.onerror = function(){ reject(req.error || new Error('indexedDB open failed')); };
+      req.onblocked = function(){ reject(new Error('indexedDB blocked')); };
+    });
+  }
+  return __idbReady;
+}
+function __idbGet(key){
+  return __idb().then(function(db){
+    return new Promise(function(res, rej){
+      try {
+        var tx = db.transaction('kv', 'readonly');
+        var rq = tx.objectStore('kv').get(key);
+        rq.onsuccess = function(){ res(rq.result === undefined ? null : rq.result); };
+        rq.onerror = function(){ rej(rq.error || new Error('read failed')); };
+      } catch(e){ rej(e); }
+    });
+  });
+}
+function __idbSet(key, val){
+  return __idb().then(function(db){
+    return new Promise(function(res, rej){
+      try {
+        var tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, key);
+        tx.oncomplete = function(){ res(); };
+        tx.onerror = function(){ rej(tx.error || new Error('write failed')); };
+        tx.onabort = function(){ rej(tx.error || new Error('write aborted')); };
+      } catch(e){ rej(e); }
+    });
+  });
+}
+function __lsRead(){
+  try {
+    var raw = localStorage.getItem(TAX_LS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e){ return []; }
+}
+function __lsWrite(){
+  try { localStorage.setItem(TAX_LS_KEY, JSON.stringify(taxTxns)); } catch(e){}
+}
+function taxLoad(){
+  // IndexedDB first; on first run the old localStorage copy migrates into it automatically.
+  return __idbGet(TAX_LS_KEY).then(function(val){
+    if (val !== null && val !== undefined){ taxTxns = Array.isArray(val) ? val : []; return; }
+    taxTxns = __lsRead();
+    return __idbSet(TAX_LS_KEY, taxTxns).catch(function(){});
+  }).catch(function(){
+    taxTxns = __lsRead(); // IndexedDB unavailable: localStorage stays the store
+  });
+}
+function taxSave(){
+  __lsWrite(); // synchronous mirror, always
+  __idbSet(TAX_LS_KEY, taxTxns).catch(function(){}); // primary store, async
+}
+function txMsg(text, isErr){
+  var el = $('txMsg');
+  el.textContent = text || '';
+  el.className = 'txmsg' + (isErr ? ' err' : '');
+}
+function fmtTxDate(ds){ return ds; }
+function renderTxList(){
+  var box = $('txList');
+  if (!taxTxns.length){
+    box.innerHTML = '<div class="txrow"><span class="txmsg">No transactions yet \u2014 add your buys and sells above.</span></div>';
+    return;
+  }
+  var sorted = taxTxns.slice().sort(function(a,b){ return b.ts - a.ts; });
+  var html = '';
+  sorted.forEach(function(t){
+    html += '<div class="txrow" data-id="' + t.id + '">' +
+      '<span><span class="txbadge ' + (t.side === 'buy' ? 'txbuy' : 'txsell') + '">' +
+      (t.side === 'buy' ? 'BUY' : 'SELL') + '</span>' +
+      fmtTxDate(t.date) + ' \u00B7 ' + fmt8(t.btc) + ' BTC @ ' + fmtPrice(t.price) +
+      (t.fee > 0 ? ' <span class="statlabel">(fee ' + fmtPrice(t.fee) + ')</span>' : '') +
+      '</span><button class="txdel" data-del="' + t.id + '" title="Remove">&times;</button></div>';
+  });
+  box.innerHTML = html;
+  var btns = box.querySelectorAll('[data-del]');
+  for (var i = 0; i < btns.length; i++){
+    btns[i].addEventListener('click', function(){
+      var id = this.getAttribute('data-del');
+      taxTxns = taxTxns.filter(function(t){ return String(t.id) !== String(id); });
+      taxSave(); renderTxList(); taxRefreshYears(); taxAutoCalc();
+    });
+  }
+}
+function taxAdd(){
+  var side = $('txSide').value;
+  var date = $('txDate').value;
+  var btc = parseFloat($('txBTC').value);
+  var price = parseFloat($('txPrice').value);
+  var fee = parseFloat($('txFee').value) || 0;
+  if (!date){ txMsg('Pick a date first.', true); return; }
+  if (!(btc > 0)){ txMsg('Enter a BTC amount greater than zero (partial amounts like 0.005 are fine).', true); return; }
+  if (!(price > 0)){ txMsg('Enter the price per BTC, or tap \u201Cauto\u201D to look up the market price for that date.', true); return; }
+  if (fee < 0){ txMsg('Fee cannot be negative.', true); return; }
+  var ts = Math.floor(new Date(date + 'T12:00:00').getTime()/1000);
+  if (isNaN(ts)){ txMsg('That date could not be read.', true); return; }
+  taxTxns.push({ id: Date.now() + '' + Math.floor(Math.random()*1000),
+                 side: side, date: date, ts: ts, btc: btc, price: price, fee: fee });
+  taxSave();
+  $('txBTC').value = ''; $('txPrice').value = ''; $('txFee').value = '';
+  txMsg((side === 'buy' ? 'Buy' : 'Sell') + ' added.', false);
+  renderTxList(); taxRefreshYears(); taxAutoCalc();
+}
+function taxPriceAuto(){
+  var date = $('txDate').value;
+  if (!date){ txMsg('Pick the transaction date first, then tap \u201Cauto\u201D.', true); return; }
+  var btn = $('txPriceAuto');
+  btn.disabled = true; btn.textContent = '\u2026';
+  txMsg('Looking up the market price\u2026', false);
+  fetchLookupPoint(new Date(date + 'T12:00:00')).then(function(r){
+    $('txPrice').value = Math.round(r.price * 100) / 100;
+    txMsg('Market price filled in: ' + fmtPrice(r.price) + ' (' + r.source + ').', false);
+    btn.disabled = false; btn.textContent = 'auto';
+  }, function(){
+    txMsg('Could not look up a price for that date \u2014 enter it manually.', true);
+    btn.disabled = false; btn.textContent = 'auto';
+  });
+}
+
+/* ---------------- tax: import (spreadsheet / PDF) ---------------- */
+var pendingImport = [];
+var XLSX_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+var PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+function loadScriptOnce(src, testFn){
+  if (testFn()) return Promise.resolve();
+  return new Promise(function(res, rej){
+    var s = document.createElement('script');
+    s.src = src; s.onload = function(){ testFn() ? res() : rej(new Error('load failed')); };
+    s.onerror = function(){ rej(new Error('Could not load ' + src + ' (check connection)')); };
+    document.head.appendChild(s);
+  });
+}
+function importStatus(txt, isErr){
+  var el = $('txImportStatus');
+  if (el){ el.textContent = txt || ''; el.className = 'txmsg' + (isErr ? ' err' : ''); }
+}
+function parseNum(v){
+  if (v == null) return NaN;
+  if (typeof v === 'number') return v;
+  var s = String(v).trim().replace(/[$,\s]/g,'').replace(/^\((.*)\)$/, '-$1');
+  if (!s) return NaN;
+  var n = parseFloat(s.replace(/[^0-9.\-]/g,''));
+  return isNaN(n) ? NaN : n;
+}
+function parseDateStr(v){
+  if (v == null || v === '') return null;
+  if (typeof v === 'number' && window.XLSX && XLSX.SSF){
+    try { var dt = XLSX.SSF.parse_date_code(v); if (dt) return dt.y + '-' + String(dt.m).padStart(2,'0') + '-' + String(dt.d).padStart(2,'0'); } catch(e){}
+  }
+  if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
+  var s = String(v).trim();
+  var m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) return m[1] + '-' + String(+m[2]).padStart(2,'0') + '-' + String(+m[3]).padStart(2,'0');
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
+  if (m){ var y = +m[3]; if (y < 100) y += 2000; return y + '-' + String(+m[1]).padStart(2,'0') + '-' + String(+m[2]).padStart(2,'0'); }
+  m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})/);
+  if (m){ var d2 = new Date(m[2] + ' ' + m[1] + ', ' + m[3]); if (!isNaN(d2)) return parseDateStr(d2); }
+  var p = Date.parse(s);
+  if (!isNaN(p)){ var d3 = new Date(p); return d3.getFullYear() + '-' + String(d3.getMonth()+1).padStart(2,'0') + '-' + String(d3.getDate()).padStart(2,'0'); }
+  return null;
+}
+function parseCSVText(text){
+  var delim = '\t';
+  var first = text.split(/\r?\n/)[0] || '';
+  if (first.indexOf('\t') < 0) delim = (first.split(';').length > first.split(',').length) ? ';' : ',';
+  var rows = [], row = [], cur = '', q = false;
+  for (var i = 0; i < text.length; i++){
+    var c = text[i], n = text[i+1];
+    if (q){ if (c === '"' && n === '"'){ cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === delim){ row.push(cur); cur = ''; }
+    else if (c === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (c === '\r'){ /* skip */ }
+    else cur += c;
+  }
+  row.push(cur); rows.push(row);
+  return rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ''; }); });
+}
+function normHeader(h){ return String(h || '').toLowerCase().trim().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' '); }
+function findCol(headers, keys){
+  for (var i = 0; i < headers.length; i++){
+    var h = headers[i];
+    for (var k = 0; k < keys.length; k++) if (h === keys[k]) return i;
+  }
+  for (var j = 0; j < headers.length; j++){
+    var h2 = headers[j];
+    for (var k2 = 0; k2 < keys.length; k2++) if (h2.indexOf(keys[k2]) >= 0) return j;
+  }
+  return -1;
+}
+function rowsToTransactions(rows){
+  if (!rows || rows.length < 2) return { txns: [], errors: ['No data rows found. The file needs a header row plus at least one transaction.'] };
+  var hdrIdx = -1, headers = null;
+  for (var r = 0; r < Math.min(rows.length, 15); r++){
+    var norm = rows[r].map(normHeader).join(' ');
+    if ((/date/.test(norm) || /time/.test(norm)) && (/buy|sell|type|side|transaction/.test(norm) || /btc|amount|quantity|price/.test(norm))){ hdrIdx = r; headers = rows[r].map(normHeader); break; }
+  }
+  if (hdrIdx < 0){ hdrIdx = 0; headers = rows[0].map(normHeader); }
+  var cDate = findCol(headers, ['date','transaction date','datetime','time','day']);
+  var cSide = findCol(headers, ['type','side','transaction type','action','buy sell','buysell','direction']);
+  var cBTC  = findCol(headers, ['btc amount','amount btc','btc','bitcoin amount','quantity btc','qty btc','amount','quantity','qty','units','volume']);
+  var cPrice= findCol(headers, ['price per btc','price btc','unit price','btc price','price usd','price','rate','execution price']);
+  var cFee  = findCol(headers, ['fee','fees','transaction fee','commission']);
+  var cTotal= findCol(headers, ['total cost','total usd','total amount','total','cost','proceeds','value usd','amount usd','value','subtotal']);
+  if (cBTC === cTotal) cTotal = -1;
+  if (cPrice === cTotal && cPrice >= 0) { /* price wins */ }
+  var out = [], errs = [];
+  if (cDate < 0) return { txns: [], errors: ['Could not find a Date column. Rename your date column to "Date" and try again.'] };
+  if (cBTC < 0 && cTotal < 0) return { txns: [], errors: ['Could not find a BTC amount column. Include a column named "BTC", "Amount" or "Quantity".'] };
+  for (var i = hdrIdx + 1; i < rows.length; i++){
+    var row = rows[i];
+    if (!row || !row.some(function(c){ return String(c).trim() !== ''; })) continue;
+    var date = parseDateStr(row[cDate]);
+    if (!date){ errs.push('Row ' + (i+1) + ': could not read date "' + row[cDate] + '" — skipped.'); continue; }
+    var sideRaw = cSide >= 0 ? String(row[cSide] || '').toLowerCase() : '';
+    var side = null;
+    if (/sell|sold|dispose|withdraw.*sell/.test(sideRaw)) side = 'sell';
+    else if (/buy|bought|purchase|acquir/.test(sideRaw)) side = 'buy';
+    var btc = cBTC >= 0 ? parseNum(row[cBTC]) : NaN;
+    var price = cPrice >= 0 ? parseNum(row[cPrice]) : NaN;
+    var fee = cFee >= 0 ? (parseNum(row[cFee]) || 0) : 0;
+    var total = cTotal >= 0 ? parseNum(row[cTotal]) : NaN;
+    if (isNaN(btc) && !isNaN(total) && !isNaN(price) && price > 0) btc = Math.abs(total / price);
+    if (isNaN(btc)){ errs.push('Row ' + (i+1) + ' (' + date + '): missing BTC amount — skipped.'); continue; }
+    if (!side){ side = btc < 0 ? 'sell' : 'buy'; }
+    btc = Math.abs(btc);
+    if (!(btc > 0)){ errs.push('Row ' + (i+1) + ' (' + date + '): BTC amount is zero — skipped.'); continue; }
+    if (isNaN(price) || !(price > 0)){
+      if (!isNaN(total) && total > 0) price = Math.abs(total) / btc;
+      else { errs.push('Row ' + (i+1) + ' (' + date + '): missing price and total — skipped. Add a Price or Total column.'); continue; }
+    }
+    if (fee < 0) fee = Math.abs(fee);
+    out.push({ side: side, date: date, ts: Math.floor(new Date(date + 'T12:00:00').getTime()/1000), btc: btc, price: price, fee: fee || 0 });
+  }
+  if (!out.length && !errs.length) errs.push('No transactions could be read from this file.');
+  return { txns: out, errors: errs };
+}
+function linesToTransactions(lines){
+  var out = [], errs = [], skipped = 0;
+  var dateRe = /(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})/;
+  lines.forEach(function(line, idx){
+    var dm = line.match(dateRe);
+    if (!dm) return;
+    var low = line.toLowerCase();
+    var side = null;
+    if (/\b(sell|sold)\b/.test(low)) side = 'sell';
+    else if (/\b(buy|bought|purchase|purchased)\b/.test(low)) side = 'buy';
+    if (!side) return;
+    var date = parseDateStr(dm[1]);
+    if (!date) return;
+    var rest = line.replace(dm[1], ' ').replace(/bitcoin|btc/gi, ' ');
+    var nums = (rest.match(/-?\$?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/g) || []).map(parseNum).filter(function(n){ return !isNaN(n); });
+    if (nums.length < 2){ skipped++; return; }
+    var btc = NaN, price = NaN, fee = 0;
+    var small = nums.filter(function(n){ return Math.abs(n) > 0 && Math.abs(n) < 100; });
+    var big = nums.filter(function(n){ return Math.abs(n) >= 100; });
+    if (small.length && big.length){ btc = Math.abs(small[0]); price = Math.abs(big[0]); if (big.length > 1 && Math.abs(big[1]) > price) { /* last big may be total */ } if (nums.length >= 3){ var last = Math.abs(nums[nums.length-1]); if (last < 100 && nums.indexOf(last) !== nums.indexOf(btc)) fee = last; } }
+    else if (nums.length >= 2){ btc = Math.abs(nums[0]); price = Math.abs(nums[1]); if (btc > 100 && price < 100){ var t = btc; btc = price; price = t; } }
+    if (!(btc > 0) || !(price > 0)){
+      if (nums.length >= 2 && Math.abs(nums[1]) > 0 && Math.abs(nums[0]) > 0){ price = Math.abs(nums[1]) / Math.abs(nums[0]); btc = Math.abs(nums[0]); }
+    }
+    if (!(btc > 0) || !(price > 0)){ skipped++; return; }
+    if (price < 50) { /* probably total/BTC swapped */ var tot = price * btc; if (tot > 100) { /* keep as is if plausible */ } }
+    out.push({ side: side, date: date, ts: Math.floor(new Date(date + 'T12:00:00').getTime()/1000), btc: btc, price: price, fee: fee || 0 });
+  });
+  if (skipped) errs.push(skipped + ' line(s) looked like transactions but could not be parsed — check them against the manual entry form.');
+  if (!out.length) errs.push('No Buy/Sell lines with a date, BTC amount and price were found in this PDF. If it is a scanned image PDF, export it as CSV/XLSX from your exchange instead.');
+  return { txns: out, errors: errs };
+}
+function extractPdfLines(arrayBuffer){
+  return loadScriptOnce(PDFJS_CDN, function(){ return !!window.pdfjsLib; }).then(function(){
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    return window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  }).then(function(pdf){
+    var chain = Promise.resolve([]), pages = [];
+    for (var p = 1; p <= pdf.numPages; p++){
+      (function(pn){ chain = chain.then(function(){ return pdf.getPage(pn); }).then(function(page){ return page.getTextContent(); }).then(function(tc){
+        var byY = {};
+        tc.items.forEach(function(it){ var y = Math.round(it.transform[5]); (byY[y] = byY[y] || []).push({ x: it.transform[4], s: it.str }); });
+        Object.keys(byY).sort(function(a,b){ return b - a; }).forEach(function(y){ pages.push(byY[y].sort(function(a,b){ return a.x - b.x; }).map(function(o){ return o.s; }).join(' ')); });
+        return pages;
+      }); })(p);
+    }
+    return chain;
+  });
+}
+function txKey(t){ return t.date + '|' + t.side + '|' + (+t.btc).toFixed(8) + '|' + (+t.price).toFixed(2) + '|' + (+(t.fee||0)).toFixed(2); }
+function jsonToTransactions(parsed){
+  // Reads a .json backup produced by this app's Backup button (or a hand-made
+  // equivalent): an array of {side, date, btc, price, fee} objects.
+  var errors = [], txns = [];
+  var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.transactions) ? parsed.transactions : null);
+  if (!arr){ return { txns: [], errors: ['That JSON does not look like a transaction backup (expected a list of transactions).'] }; }
+  arr.forEach(function(o, i){
+    var n = i + 1;
+    if (!o || typeof o !== 'object'){ errors.push('Row ' + n + ': not an object \u2014 skipped.'); return; }
+    var side = String(o.side || '').toLowerCase();
+    var date = String(o.date || '').slice(0, 10);
+    var btc = parseFloat(o.btc), price = parseFloat(o.price), fee = parseFloat(o.fee) || 0;
+    if (side !== 'buy' && side !== 'sell'){ errors.push('Row ' + n + ': type must be Buy or Sell \u2014 skipped.'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)){ errors.push('Row ' + n + ': date "' + o.date + '" is not YYYY-MM-DD \u2014 skipped.'); return; }
+    if (!(btc > 0)){ errors.push('Row ' + n + ': BTC amount must be greater than zero \u2014 skipped.'); return; }
+    if (!(price > 0)){ errors.push('Row ' + n + ': price must be greater than zero \u2014 skipped.'); return; }
+    if (!(fee >= 0)) fee = 0;
+    var ts = o.ts;
+    if (!(ts > 0)){ ts = Math.floor(new Date(date + 'T12:00:00').getTime()/1000); }
+    if (isNaN(ts)){ errors.push('Row ' + n + ': date could not be read \u2014 skipped.'); return; }
+    txns.push({ side: side, date: date, ts: ts, btc: btc, price: price, fee: fee });
+  });
+  return { txns: txns, errors: errors };
+}
+function renderImportPreview(result){
+  pendingImport = result.txns.slice();
+  var box = $('txImportPreview');
+  if (!pendingImport.length){ box.style.display = 'block'; box.innerHTML = '<div class="importerr">' + result.errors.map(esc).join('<br>') + '</div>'; return; }
+  var exist = {}; taxTxns.forEach(function(t){ exist[txKey(t)] = 1; });
+  var dupes = pendingImport.filter(function(t){ return exist[txKey(t)]; }).length;
+  var html = '<div class="importprev"><div class="importprevhead"><span><b>' + pendingImport.length + ' transaction(s) ready to import</b>' + (dupes ? ' &middot; ' + dupes + ' already in your ledger (skipped on import)' : '') + '</span><span>Review, then confirm</span></div>';
+  html += '<div class="importtablewrap"><table class="importtable"><thead><tr><th>Date</th><th>Type</th><th>BTC</th><th>Price/BTC</th><th>Fee</th><th></th></tr></thead><tbody>';
+  pendingImport.forEach(function(t, i){
+    var dup = exist[txKey(t)] ? ' <span class="statlabel">(duplicate)</span>' : '';
+    html += '<tr><td>' + esc(t.date) + dup + '</td><td>' + (t.side === 'buy' ? 'BUY' : 'SELL') + '</td><td>' + fmt8(t.btc) + '</td><td>' + fmtPrice(t.price) + '</td><td>' + (t.fee ? fmtPrice(t.fee) : '—') + '</td><td><button class="txdel" data-impdel="' + i + '" title="Remove this row">&times;</button></td></tr>';
+  });
+  html += '</tbody></table></div></div>';
+  if (result.errors.length) html += '<div class="importerr">' + result.errors.map(esc).join('<br>') + '</div>';
+  html += '<div class="importrow" style="margin-top:10px"><button id="txImportConfirm" class="btn" type="button">Add ' + pendingImport.length + ' to ledger &amp; analyze</button><button id="txImportCancel" class="mini" type="button">Cancel</button><span class="tip" style="margin:0">Added rows go into the same FIFO report &mdash; pick your tax year above and the profit/loss updates.</span></div>';
+  box.style.display = 'block'; box.innerHTML = html;
+  box.querySelectorAll('[data-impdel]').forEach(function(b){ b.addEventListener('click', function(){ pendingImport.splice(+this.getAttribute('data-impdel'), 1); renderImportPreview({ txns: pendingImport, errors: result.errors }); }); });
+  var c = $('txImportConfirm'); if (c) c.addEventListener('click', confirmImport);
+  var x = $('txImportCancel'); if (x) x.addEventListener('click', function(){ pendingImport = []; box.style.display = 'none'; box.innerHTML = ''; importStatus('Import cancelled — nothing was added.', false); });
+}
+function confirmImport(){
+  if (!pendingImport.length) return;
+  var exist = {}; taxTxns.forEach(function(t){ exist[txKey(t)] = 1; });
+  var added = 0, skippedDup = 0;
+  pendingImport.forEach(function(t){ if (exist[txKey(t)]){ skippedDup++; return; } taxTxns.push({ id: Date.now() + '' + Math.floor(Math.random()*100000) + added, side: t.side, date: t.date, ts: t.ts, btc: t.btc, price: t.price, fee: t.fee || 0 }); added++; });
+  taxSave(); renderTxList(); taxRefreshYears();
+  var yrs = {}; pendingImport.forEach(function(t){ yrs[t.date.slice(0,4)] = 1; });
+  var firstYear = Object.keys(yrs).sort()[0];
+  if (firstYear && $('taxYear').querySelector('option[value="' + firstYear + '"]')) $('taxYear').value = firstYear;
+  taxCalc();
+  pendingImport = []; $('txImportPreview').style.display = 'none'; $('txImportPreview').innerHTML = '';
+  importStatus('Imported ' + added + ' transaction(s)' + (skippedDup ? ', skipped ' + skippedDup + ' duplicate(s)' : '') + '. Profit/loss updated below — change the tax year to analyze a different year.', false);
+  txMsg('Imported ' + added + ' transaction(s).', false);
+  var rc = $('taxResult'); if (rc) rc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function handleImportFile(file){
+  if (!file) return;
+  var name = (file.name || '').toLowerCase();
+  importStatus('Reading ' + file.name + ' …', false);
+  $('txImportPreview').style.display = 'none';
+  if (/\.json$/.test(name) || file.type === 'application/json'){
+    file.text().then(function(text){
+      var parsed;
+      try { parsed = JSON.parse(text); }
+      catch(e){ renderImportPreview({ txns: [], errors: ['That file is not valid JSON: ' + e.message] }); importStatus('Could not read that JSON file.', true); return; }
+      renderImportPreview(jsonToTransactions(parsed));
+      importStatus('Backup file read — review the rows below, then confirm.', false);
+    }).catch(function(e){ importStatus('Could not read that file: ' + e.message, true); });
+    return;
+  }
+  if (/\.pdf$/.test(name) || file.type === 'application/pdf'){
+    file.arrayBuffer().then(extractPdfLines).then(function(lines){ renderImportPreview(linesToTransactions(lines)); importStatus('PDF read — review the rows below, then confirm.', false); }).catch(function(e){ importStatus('Could not read that PDF: ' + e.message, true); });
+    return;
+  }
+  if (/\.(xlsx|xls)$/.test(name)){
+    loadScriptOnce(XLSX_CDN, function(){ return !!window.XLSX; }).then(function(){ return file.arrayBuffer(); }).then(function(buf){
+      var wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellDates: true });
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      var rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+      renderImportPreview(rowsToTransactions(rows));
+      importStatus('Spreadsheet read — review the rows below, then confirm.', false);
+    }).catch(function(e){ importStatus('Could not read that spreadsheet: ' + e.message, true); });
+    return;
+  }
+  file.text().then(function(text){ renderImportPreview(rowsToTransactions(parseCSVText(text))); importStatus('File read — review the rows below, then confirm.', false); }).catch(function(e){ importStatus('Could not read that file: ' + e.message, true); });
+}
+function downloadTemplate(){
+  var csv = 'Date,Type,BTC,Price per BTC,Fee\n2024-01-15,Buy,0.25000000,42000,10\n2024-06-20,Sell,0.10000000,65000,8\n';
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'bitcoin-transactions-template.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+(function initImportUI(){
+  var btn = $('txImportBtn'), inp = $('txImportFile'), box = $('importBox'), tpl = $('txTemplate');
+  if (btn && inp){ btn.addEventListener('click', function(){ inp.click(); }); inp.addEventListener('change', function(){ handleImportFile(this.files && this.files[0]); this.value = ''; }); }
+  if (tpl) tpl.addEventListener('click', downloadTemplate);
+  if (box){
+    ['dragenter','dragover'].forEach(function(ev){ box.addEventListener(ev, function(e){ e.preventDefault(); box.classList.add('dragover'); }); });
+    ['dragleave','drop'].forEach(function(ev){ box.addEventListener(ev, function(e){ e.preventDefault(); box.classList.remove('dragover'); }); });
+    box.addEventListener('drop', function(e){ var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; handleImportFile(f); });
+  }
+})();
+
+/* ---------------- tax: report ---------------- */
+function taxRefreshYears(){
+  var sel = $('taxYear');
+  var keep = sel.value;
+  var years = {};
+  taxTxns.forEach(function(t){ years[parseInt(t.date.slice(0,4),10)] = 1; });
+  var now = new Date().getFullYear();
+  years[now] = 1; years[now-1] = 1;
+  var list = Object.keys(years).sort().reverse();
+  sel.innerHTML = list.map(function(y){ return '<option value="' + y + '">' + y + '</option>'; }).join('');
+  if (years[keep]) sel.value = keep;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function renderTaxResult(r){
+  var box = $('taxResult');
+  var sign = r.net >= 0 ? 'up' : 'down';
+  var html = '<div class="taxsum">' +
+    '<div class="sumstat"><span class="statlabel">Proceeds from sales</span><span class="statval">' + fmtPrice(r.proceeds) + '</span></div>' +
+    '<div class="sumstat"><span class="statlabel">Cost basis (FIFO)</span><span class="statval">' + fmtPrice(r.basis) + '</span></div>' +
+    '<div class="sumstat"><span class="statlabel">Net gain / loss</span><span class="statval ' + sign + '">' + fmtPrice(r.net) + '</span></div>' +
+    '</div>';
+  html += '<div class="termsplit">Short-term (held 1 year or less): <b class="' + (r.stNet>=0?'up':'down') + '">' +
+          fmtPrice(r.stNet) + '</b> &nbsp;&middot;&nbsp; Long-term: <b class="' +
+          (r.ltNet>=0?'up':'down') + '">' + fmtPrice(r.ltNet) + '</b></div>';
+  if (r.sales.length){
+    html += '<table class="salestable"><thead><tr><th>Date sold</th><th>BTC sold</th>' +
+      '<th>Proceeds</th><th>Cost basis</th><th>Gain / loss</th><th>Term</th></tr></thead><tbody>';
+    r.sales.forEach(function(s){
+      var cls = s.net >= 0 ? 'up' : 'down';
+      html += '<tr><td>' + esc(s.date) + '</td><td>' + fmt8(s.btc) + '</td>' +
+        '<td>' + fmtPrice(s.proceeds) + '</td><td>' + fmtPrice(s.basis) + '</td>' +
+        '<td class="' + cls + '">' + fmtPrice(s.net) + '</td><td>' + s.term + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  } else {
+    html += '<div class="tip">No sales in ' + r.year + ' \u2014 no taxable gain or loss this year.</div>';
+  }
+  html += '<div class="tip">Still holding at 31 Dec ' + r.year + ': <b>' + fmt8(r.holdings.btc) +
+    ' BTC</b> with remaining basis <b>' + fmtPrice(r.holdings.basis) + '</b>.</div>';
+  if (r.futureIgnored){
+    html += '<div class="taxwarn">' + r.futureIgnored + ' transaction(s) after 31 Dec ' + r.year +
+      ' were left out of this report.</div>';
+  }
+  box.innerHTML = html;
+}
+function taxCalc(){
+  if (!taxTxns.length){
+    $('taxResult').innerHTML = '<div class="tip">Add your transactions first, then calculate.</div>';
+    $('taxExportRow').style.display = 'none';
+    lastReport = null;
+    return;
+  }
+  var year = parseInt($('taxYear').value, 10);
+  var r = computeTaxReport(taxTxns, year);
+  if (r.error){
+    $('taxResult').innerHTML = '<div class="taxwarn">' + esc(r.error) + '</div>';
+    $('taxExportRow').style.display = 'none';
+    lastReport = null;
+    return;
+  }
+  lastReport = r;
+  renderTaxResult(r);
+  $('taxExportRow').style.display = 'flex';
+}
+function taxAutoCalc(){
+  if (lastReport || $('taxResult').innerHTML) taxCalc();
+}
+function buildPrintReport(r){
+  var now = new Date().toLocaleDateString();
+  var y1 = (r.year+1) + '-01-01';
+  var ledger = taxTxns.filter(function(t){ return t.date < y1; })
+    .sort(function(a,b){ return a.ts - b.ts; });
+  var html = '<h1>Bitcoin Profit &amp; Loss \u2014 Tax Year ' + r.year + '</h1>' +
+    '<div>Prepared ' + now + ' as a personal calculation aid (not tax advice). ' +
+    'Cost basis: FIFO. Sales: ' + r.sales.length + '. Transactions through 31 Dec ' + r.year + ': ' +
+    ledger.length + '.</div>' +
+    '<h2>Summary</h2><table>' +
+    '<tr><th>Proceeds from sales</th><td>' + fmtPrice(r.proceeds) + '</td></tr>' +
+    '<tr><th>Cost basis (FIFO)</th><td>' + fmtPrice(r.basis) + '</td></tr>' +
+    '<tr><th>Net gain / (loss)</th><td>' + fmtPrice(r.net) + '</td></tr>' +
+    '<tr><th>Short-term net (held 1 year or less)</th><td>' + fmtPrice(r.stNet) + '</td></tr>' +
+    '<tr><th>Long-term net (held more than 1 year)</th><td>' + fmtPrice(r.ltNet) + '</td></tr>' +
+    '<tr><th>BTC held at 31 Dec ' + r.year + ' (basis)</th><td>' + fmt8(r.holdings.btc) +
+    ' (' + fmtPrice(r.holdings.basis) + ')</td></tr></table>';
+  if (r.sales.length){
+    html += '<h2>Sales detail</h2><table><tr><th>Date sold</th><th>BTC sold</th><th>Proceeds</th>' +
+      '<th>Cost basis</th><th>Gain/(loss)</th><th>Term</th></tr>';
+    r.sales.forEach(function(s){
+      html += '<tr><td>' + esc(s.date) + '</td><td>' + fmt8(s.btc) + '</td>' +
+        '<td>' + fmtPrice(s.proceeds) + '</td><td>' + fmtPrice(s.basis) + '</td>' +
+        '<td>' + fmtPrice(s.net) + '</td><td>' + s.term + '</td></tr>';
+    });
+    html += '</table>';
+  }
+  html += '<h2>Transaction ledger</h2><table><tr><th>Date</th><th>Type</th><th>BTC</th>' +
+    '<th>Price/BTC</th><th>Fee</th></tr>';
+  ledger.forEach(function(t){
+    html += '<tr><td>' + esc(t.date) + '</td><td>' + t.side.toUpperCase() + '</td>' +
+      '<td>' + fmt8(t.btc) + '</td><td>' + fmtPrice(t.price) + '</td><td>' +
+      (t.fee > 0 ? fmtPrice(t.fee) : '\u2014') + '</td></tr>';
+  });
+  html += '</table>' +
+    '<div style="font-size:11px;margin-top:14px">Method: FIFO; buys add fees to cost basis, ' +
+    'sells subtract fees from proceeds. BTC is treated as property with capital-gain ' +
+    'treatment per current IRS virtual-currency guidance. Have a tax preparer review ' +
+    'before filing.</div>';
+  return html;
+}
+function taxPdf(){
+  if (!lastReport) return;
+  $('printReport').innerHTML = buildPrintReport(lastReport);
+  window.print();
+}
+function taxBackup(){
+  if (!taxTxns.length){ txMsg('Nothing to back up yet.', false); return; }
+  var blob = new Blob([JSON.stringify(taxTxns, null, 2)], { type:'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bitcoin-tax-transactions-backup.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  txMsg('Backup downloaded.', false);
+}
+function taxClear(){
+  if (!taxTxns.length) return;
+  if (!confirm('Remove all transactions? This cannot be undone \u2014 use Backup first if you want a copy.')) return;
+  taxTxns = []; taxSave();
+  renderTxList(); taxRefreshYears();
+  $('taxResult').innerHTML = '';
+  $('taxExportRow').style.display = 'none';
+  lastReport = null;
+  txMsg('All transactions removed.', false);
+}
+(function initTaxUI(){
+  taxLoad().then(function(){
+    $('txAdd').addEventListener('click', taxAdd);
+    $('txPriceAuto').addEventListener('click', taxPriceAuto);
+    $('txExportJson').addEventListener('click', taxBackup);
+    $('txClear').addEventListener('click', taxClear);
+    $('taxCalc').addEventListener('click', taxCalc);
+    $('taxPdf').addEventListener('click', taxPdf);
+    var now = new Date();
+    function z(n){ return String(n).padStart(2,'0'); }
+    $('txDate').value = now.getFullYear() + '-' + z(now.getMonth()+1) + '-' + z(now.getDate());
+    renderTxList(); taxRefreshYears();
+  });
+})();
+
+/* ---------------- wiring & init ---------------- */
+(function init(){
+  var btns = document.querySelectorAll('#views button');
+  for (var k = 0; k < btns.length; k++){
+    btns[k].addEventListener('click', function(){
+      loadView(this.getAttribute('data-view'));
+    });
+  }
+  var hiloInp = $('hiloMonth');
+  if (hiloInp){
+    hiloInp.value = hiloMonthDefault();
+    hiloInp.max = hiloMonthDefault();
+    hiloInp.addEventListener('change', function(){
+      if (!this.value) this.value = hiloMonthDefault();
+      if (viewKey === 'hilomonth') loadView('hilomonth');
+      else loadView('hilomonth');
+      updateHiloNav();
+    });
+  }
+  function updateHiloNav(){
+    var inp = $('hiloMonth'); if (!inp) return;
+    var nxt = $('hiloNext');
+    if (nxt) nxt.disabled = (inp.value >= hiloMonthDefault());
+  }
+  var prevB = $('hiloPrev'), nextB = $('hiloNext'), thisB = $('hiloThis');
+  if (prevB) prevB.addEventListener('click', function(){
+    var inp = $('hiloMonth'); if (!inp) return;
+    inp.value = shiftMonth(inp.value || hiloMonthDefault(), -1);
+    loadView('hilomonth'); updateHiloNav();
+  });
+  if (nextB) nextB.addEventListener('click', function(){
+    var inp = $('hiloMonth'); if (!inp) return;
+    var nv = shiftMonth(inp.value || hiloMonthDefault(), 1);
+    if (nv > hiloMonthDefault()) nv = hiloMonthDefault();
+    inp.value = nv;
+    loadView('hilomonth'); updateHiloNav();
+  });
+  if (thisB) thisB.addEventListener('click', function(){
+    var inp = $('hiloMonth'); if (inp) inp.value = hiloMonthDefault();
+    loadView('hilomonth'); updateHiloNav();
+  });
+  $('clearBtn').addEventListener('click', function(){
+    sel = []; hover = -1;
+    hideTip(); draw(); renderPanels();
+  });
+  $('refreshBtn').addEventListener('click', function(){ loadView(viewKey); });
+  initLookup();
+  loadView('live');
+  setInterval(refreshTicker, 15000);
+})();
+
+})();
+</script>
+</body>
+</html>
